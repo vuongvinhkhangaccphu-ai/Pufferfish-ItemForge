@@ -17,3 +17,4 @@ src-tauri/gen/
 Thumbs.db
 .vscode/
 .idea/
+.itemforge-live-event.json

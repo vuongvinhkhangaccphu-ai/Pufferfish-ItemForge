@@ -354,6 +354,7 @@ fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str) -
                     if args.get("focus_ui").and_then(|v| v.as_bool()).unwrap_or(true) {
                         let _ = notify_bridge(
                             bridge,
+                            &ws_path,
                             &json!({
                                 "event": "focus_item",
                                 "item_type": item.item_type,
@@ -419,6 +420,7 @@ fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str) -
             if let Some(last) = parsed.last() {
                 let _ = notify_bridge(
                     bridge,
+                    &ws_path,
                     &json!({
                         "event": "focus_item",
                         "item_type": last.item_type,
@@ -467,6 +469,7 @@ fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str) -
                 Ok(res) => {
                     let _ = notify_bridge(
                         bridge,
+                        &ws_path,
                         &json!({
                             "event": "focus_skill",
                             "skill_id": res.mythiclib_skill.id
@@ -503,8 +506,8 @@ fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str) -
                 "item_id": args.get("item_id"),
                 "skill_id": args.get("skill_id")
             });
-            match notify_bridge(bridge, &payload) {
-                Ok(()) => (false, json!({ "notified": true, "bridge": bridge })),
+            match notify_bridge(bridge, &ws_path, &payload) {
+                Ok(transport) => (false, json!({ "notified": true, "transport": transport, "bridge": bridge })),
                 Err(e) => (
                     false,
                     json!({
@@ -519,19 +522,24 @@ fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str) -
     }
 }
 
-fn notify_bridge(bridge_addr: &str, payload: &Value) -> anyhow::Result<()> {
+fn notify_bridge(bridge_addr: &str, ws_path: &Path, payload: &Value) -> anyhow::Result<&'static str> {
     let body = serde_json::to_string(payload)?;
-    let mut stream = TcpStream::connect_timeout(
-        &bridge_addr.parse()?,
-        Duration::from_millis(600),
-    )?;
-    stream.set_write_timeout(Some(Duration::from_millis(600)))?;
-    let req = format!(
-        "POST /event HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-        bridge_addr,
-        body.len(),
-        body
-    );
-    stream.write_all(req.as_bytes())?;
-    Ok(())
+    if let Ok(addr) = bridge_addr.parse() {
+        if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(400)) {
+            let _ = stream.set_write_timeout(Some(Duration::from_millis(400)));
+            let req = format!(
+                "POST /event HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                bridge_addr,
+                body.len(),
+                body
+            );
+            if stream.write_all(req.as_bytes()).is_ok() {
+                return Ok("http");
+            }
+        }
+    }
+    // Fallback for cross-boundary WSL2 <-> Windows without requiring .wslconfig or firewall rules
+    let mailbox = ws_path.join(".itemforge-live-event.json");
+    std::fs::write(&mailbox, body)?;
+    Ok("workspace-mailbox")
 }

@@ -204,6 +204,29 @@ fn cmd_extract_jar_schema(
 }
 
 fn spawn_mcp_ipc_bridge(app: AppHandle) {
+    // 1. Workspace file-mailbox watcher (works seamlessly across WSL2 <-> Windows with zero firewall/wslconfig setup)
+    let app_for_mailbox = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut ticker = tokio::time::interval(std::time::Duration::from_millis(400));
+        loop {
+            ticker.tick().await;
+            let ws_path = match app_for_mailbox.try_state::<AppState>() {
+                Some(st) => st.workspace_path.lock().unwrap().clone(),
+                None => continue,
+            };
+            let mailbox = ws_path.join(".itemforge-live-event.json");
+            if mailbox.exists() {
+                if let Ok(content) = std::fs::read_to_string(&mailbox) {
+                    let _ = std::fs::remove_file(&mailbox);
+                    if let Ok(json_val) = serde_json::from_str::<serde_json::Value>(&content) {
+                        let _ = app_for_mailbox.emit("mcp-live-event", json_val);
+                    }
+                }
+            }
+        }
+    });
+
+    // 2. Local HTTP IPC bridge (instant sub-ms delivery when MCP & Desktop App share localhost)
     tauri::async_runtime::spawn(async move {
         let listener = match TcpListener::bind("127.0.0.1:47821").await {
             Ok(l) => l,
