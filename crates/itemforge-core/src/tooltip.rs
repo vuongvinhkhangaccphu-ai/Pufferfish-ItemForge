@@ -148,14 +148,27 @@ fn expand_lore_template_line(tpl: &str, item: &ItemDocument, ws: &WorkspaceData)
     // Inline replacement (e.g., `&8[ {tier} &8] &7{item-type}`)
     let mut line = tpl.to_string();
     if line.contains("{tier}") {
-        let tier_text = item
-            .tier
-            .as_ref()
-            .and_then(|tid| ws.tiers.iter().find(|t| t.id.eq_ignore_ascii_case(tid)))
-            .map(|t| t.name.clone())
-            .or_else(|| item.tier.clone())
-            .unwrap_or_else(|| "&fThường".into());
-        line = line.replace("{tier}", &tier_text);
+        if let Some(tid) = item.tier.as_ref().filter(|s| !s.trim().is_empty()) {
+            let tier_text = ws
+                .tiers
+                .iter()
+                .find(|t| t.id.eq_ignore_ascii_case(tid))
+                .map(|t| t.name.clone())
+                .unwrap_or_else(|| tid.clone());
+            line = line.replace("{tier}", &tier_text);
+        } else {
+            // Tier is disabled on this item: strip bracketed `{tier}` cleanly
+            line = line
+                .replace("&8[ {tier} &8] ", "")
+                .replace("[ {tier} ] ", "")
+                .replace("[{tier}] ", "")
+                .replace("{tier}", "")
+                .trim()
+                .to_string();
+            if line.is_empty() {
+                return Vec::new();
+            }
+        }
     }
     if line.contains("{item-type}") {
         line = line.replace("{item-type}", &item.item_type);

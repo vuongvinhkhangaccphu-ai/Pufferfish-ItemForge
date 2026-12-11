@@ -46,6 +46,33 @@ const GRADIENT_PRESETS = [
   { label: "Emerald", start: "#10B981", end: "#84CC16" },
 ];
 
+const OptionToggle: React.FC<{
+  label: string;
+  enabled: boolean;
+  onToggle: (next: boolean) => void;
+}> = ({ label, enabled, onToggle }) => (
+  <button
+    type="button"
+    onClick={() => onToggle(!enabled)}
+    className="flex items-center justify-between gap-2 w-full text-left group"
+  >
+    <span className={`text-[11px] font-medium ${enabled ? "text-slate-200" : "text-slate-500"}`}>
+      {label}
+    </span>
+    <span
+      className={`relative inline-flex h-4 w-7 items-center rounded-full transition ${
+        enabled ? "bg-[#F59E0B]" : "bg-[#1E293B]"
+      }`}
+    >
+      <span
+        className={`inline-block h-3 w-3 rounded-full bg-white transition transform ${
+          enabled ? "translate-x-3.5" : "translate-x-0.5"
+        }`}
+      />
+    </span>
+  </button>
+);
+
 export const ItemEditor: React.FC<ItemEditorProps> = ({
   lang,
   item,
@@ -304,72 +331,112 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
                   />
                 </div>
 
-                {/* Tier, Set, CMD, Item Model, Dye */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Tier</label>
-                    <select
-                      value={item.tier || ""}
-                      onChange={(e) => update({ tier: e.target.value || null })}
-                      className="w-full px-2 py-1.5 rounded bg-[#151C2C] border border-[#1E293B] text-xs text-slate-100"
-                    >
-                      <option value="">(None)</option>
-                      {workspace.tiers.map((tr) => (
-                        <option key={tr.id} value={tr.id}>
-                          {tr.id}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Item Set</label>
-                    <select
-                      value={item.set || ""}
-                      onChange={(e) => update({ set: e.target.value || null })}
-                      className="w-full px-2 py-1.5 rounded bg-[#151C2C] border border-[#1E293B] text-xs text-slate-100"
-                    >
-                      <option value="">(None)</option>
-                      {workspace.sets.map((st) => (
-                        <option key={st.id} value={st.id}>
-                          {st.id}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Custom Model Data</label>
-                    <input
-                      type="number"
-                      value={item.custom_model_data ?? ""}
-                      onChange={(e) =>
-                        update({ custom_model_data: e.target.value ? Number(e.target.value) : null })
+                {/* Optional Toggles: Tier, Set, Model, Dye */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Tier (Độ hiếm) */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-2.5 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Độ hiếm (Tier)" : "Item Tier"}
+                      enabled={!!item.tier}
+                      onToggle={(on) =>
+                        update({ tier: on ? workspace.tiers[0]?.id || "COMMON" : null })
                       }
-                      placeholder="10001"
-                      className="w-full px-2.5 py-1.5 rounded bg-[#151C2C] border border-[#1E293B] font-mono text-xs text-slate-100"
                     />
+                    {item.tier && (
+                      <select
+                        value={item.tier}
+                        onChange={(e) => update({ tier: e.target.value || null })}
+                        className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                      >
+                        {workspace.tiers.map((tr) => (
+                          <option key={tr.id} value={tr.id}>
+                            {tr.id}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">1.21.4 item-model</label>
-                    <input
-                      value={item.item_model || ""}
-                      onChange={(e) => update({ item_model: e.target.value || null })}
-                      placeholder="myserver:solar_blade"
-                      className="w-full px-2.5 py-1.5 rounded bg-[#151C2C] border border-[#1E293B] font-mono text-xs text-slate-100"
+
+                  {/* Item Set (Bộ trang bị) */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-2.5 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Bộ trang bị (Item Set)" : "Item Set"}
+                      enabled={!!item.set}
+                      onToggle={(on) =>
+                        update({ set: on ? workspace.sets[0]?.id || "SOLAR_GUARDIAN" : null })
+                      }
                     />
+                    {item.set && (
+                      <select
+                        value={item.set}
+                        onChange={(e) => update({ set: e.target.value || null })}
+                        className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                      >
+                        {workspace.sets.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.id}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  {/* Custom Model Data / 1.21.4 item-model */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-2.5 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Model tùy chỉnh (CMD / item-model)" : "Custom Model"}
+                      enabled={item.custom_model_data != null || !!item.item_model}
+                      onToggle={(on) =>
+                        update(
+                          on
+                            ? { custom_model_data: 10001 }
+                            : { custom_model_data: null, item_model: null }
+                        )
+                      }
+                    />
+                    {(item.custom_model_data != null || !!item.item_model) && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="number"
+                          value={item.custom_model_data ?? ""}
+                          onChange={(e) =>
+                            update({
+                              custom_model_data: e.target.value ? Number(e.target.value) : null,
+                            })
+                          }
+                          placeholder="CMD: 10001"
+                          className="w-full px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                        />
+                        <input
+                          value={item.item_model || ""}
+                          onChange={(e) => update({ item_model: e.target.value || null })}
+                          placeholder="ns:item_model"
+                          className="w-full px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dye Color */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-2.5 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Màu nhuộm (Dye Color)" : "Dye Color"}
+                      enabled={!!item.dye_color}
+                      onToggle={(on) => update({ dye_color: on ? "245 158 11" : null })}
+                    />
+                    {item.dye_color && (
+                      <input
+                        value={item.dye_color}
+                        onChange={(e) => update({ dye_color: e.target.value || null })}
+                        placeholder="245 158 11"
+                        className="w-full px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                      />
+                    )}
                   </div>
                 </div>
 
-                {/* Dye + Flags */}
+                {/* Flags */}
                 <div className="flex flex-wrap items-center gap-4 bg-[#151C2C] border border-[#1E293B] rounded-md p-3">
-                  <div className="flex items-center gap-2">
-                    <label className="text-[11px] text-slate-400">Dye Color (R G B):</label>
-                    <input
-                      value={item.dye_color || ""}
-                      onChange={(e) => update({ dye_color: e.target.value || null })}
-                      placeholder="245 158 11"
-                      className="w-28 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
-                    />
-                  </div>
                   <label className="flex items-center gap-1.5 text-xs text-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
@@ -616,187 +683,250 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
               </div>
             )}
 
-            {/* TAB 4: GEMS, UPGRADE, REQUIREMENTS & 3x3 CRAFTING */}
+            {/* TAB 4: GEMS, UPGRADE, REQUIREMENTS & 3x3 CRAFTING (ALL TOGGLEABLE) */}
             {tab === "gemcraft" && (
-              <div className="space-y-4 max-w-3xl">
-                <div className="grid grid-cols-3 gap-3 bg-[#151C2C] border border-[#1E293B] rounded-md p-3">
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Required Level</label>
-                    <input
-                      type="number"
-                      value={item.required_level ?? ""}
-                      onChange={(e) =>
-                        update({ required_level: e.target.value ? Number(e.target.value) : null })
-                      }
-                      className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
-                      Required Class (phẩy)
-                    </label>
-                    <input
-                      value={item.required_class.join(", ")}
-                      onChange={(e) =>
-                        update({
-                          required_class: e.target.value
-                            .split(",")
-                            .map((s) => s.trim())
-                            .filter(Boolean),
-                        })
-                      }
-                      placeholder="Warrior, Paladin"
-                      className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Soulbound Level</label>
-                    <input
-                      type="number"
-                      value={item.soulbound_level ?? ""}
-                      onChange={(e) =>
-                        update({ soulbound_level: e.target.value ? Number(e.target.value) : null })
-                      }
-                      className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
-                    />
-                  </div>
-                </div>
-
-                {/* Gems & Upgrade */}
-                <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3 max-w-3xl">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Required Level */}
                   <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
-                    <div className="text-xs font-semibold text-slate-200">Gem Sockets &amp; Gem Color</div>
-                    <div>
-                      <label className="block text-[10px] text-slate-400 mb-1">
-                        Gem Sockets (VD: Red, Blue, Yellow)
-                      </label>
+                    <OptionToggle
+                      label={lang === "vi" ? "Cấp yêu cầu (Level)" : "Required Level"}
+                      enabled={item.required_level != null}
+                      onToggle={(on) => update({ required_level: on ? 10 : null })}
+                    />
+                    {item.required_level != null && (
                       <input
-                        value={item.gem_sockets.join(", ")}
+                        type="number"
+                        value={item.required_level}
+                        onChange={(e) =>
+                          update({ required_level: e.target.value ? Number(e.target.value) : null })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                      />
+                    )}
+                  </div>
+
+                  {/* Required Class */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Hệ phái (Class)" : "Required Class"}
+                      enabled={item.required_class.length > 0}
+                      onToggle={(on) => update({ required_class: on ? ["Warrior"] : [] })}
+                    />
+                    {item.required_class.length > 0 && (
+                      <input
+                        value={item.required_class.join(", ")}
                         onChange={(e) =>
                           update({
-                            gem_sockets: e.target.value
+                            required_class: e.target.value
                               .split(",")
                               .map((s) => s.trim())
                               .filter(Boolean),
                           })
                         }
-                        className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                        placeholder="Warrior, Paladin"
+                        className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-slate-400 mb-1">
-                        Gem Color (nếu là GEM_STONE)
-                      </label>
+                    )}
+                  </div>
+
+                  {/* Soulbound */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Khóa linh hồn (Soulbound)" : "Soulbound"}
+                      enabled={item.soulbound_level != null}
+                      onToggle={(on) => update({ soulbound_level: on ? 1 : null })}
+                    />
+                    {item.soulbound_level != null && (
                       <input
-                        value={item.gem_color || ""}
-                        onChange={(e) => update({ gem_color: e.target.value || null })}
-                        className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                        type="number"
+                        value={item.soulbound_level}
+                        onChange={(e) =>
+                          update({ soulbound_level: e.target.value ? Number(e.target.value) : null })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
                       />
-                    </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Gems & Upgrade */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Lỗ khảm ngọc / Màu ngọc (Gems)" : "Gem Sockets & Color"}
+                      enabled={item.gem_sockets.length > 0 || !!item.gem_color}
+                      onToggle={(on) =>
+                        update(
+                          on
+                            ? { gem_sockets: ["Red"], gem_color: null }
+                            : { gem_sockets: [], gem_color: null }
+                        )
+                      }
+                    />
+                    {(item.gem_sockets.length > 0 || !!item.gem_color) && (
+                      <div className="space-y-2 pt-1">
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">
+                            Gem Sockets (VD: Red, Blue, Yellow)
+                          </label>
+                          <input
+                            value={item.gem_sockets.join(", ")}
+                            onChange={(e) =>
+                              update({
+                                gem_sockets: e.target.value
+                                  .split(",")
+                                  .map((s) => s.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">
+                            Gem Color (nếu là GEM_STONE)
+                          </label>
+                          <input
+                            value={item.gem_color || ""}
+                            onChange={(e) => update({ gem_color: e.target.value || null })}
+                            className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
-                    <div className="text-xs font-semibold text-slate-200">Upgrade Template</div>
-                    <div>
-                      <label className="block text-[10px] text-slate-400 mb-1">Template</label>
-                      <select
-                        value={item.upgrade?.template || ""}
-                        onChange={(e) =>
-                          update({
-                            upgrade: {
-                              ...(item.upgrade || {}),
-                              template: e.target.value || null,
-                            },
-                          })
-                        }
-                        className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
-                      >
-                        <option value="">(None)</option>
-                        {workspace.upgrade_templates.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.id}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-slate-400 mb-1">Max Upgrade Level</label>
-                      <input
-                        type="number"
-                        value={item.upgrade?.max ?? ""}
-                        onChange={(e) =>
-                          update({
-                            upgrade: {
-                              ...(item.upgrade || {}),
-                              max: e.target.value ? Number(e.target.value) : null,
-                            },
-                          })
-                        }
-                        className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
-                      />
-                    </div>
+                    <OptionToggle
+                      label={lang === "vi" ? "Cường hóa (Upgrade Template)" : "Upgrade Template"}
+                      enabled={!!item.upgrade}
+                      onToggle={(on) =>
+                        update({
+                          upgrade: on
+                            ? {
+                                template: workspace.upgrade_templates[0]?.id || "WEAPON_STANDARD",
+                                max: 10,
+                                workbench: null,
+                              }
+                            : null,
+                        })
+                      }
+                    />
+                    {item.upgrade && (
+                      <div className="space-y-2 pt-1">
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">Template</label>
+                          <select
+                            value={item.upgrade.template || ""}
+                            onChange={(e) =>
+                              update({
+                                upgrade: {
+                                  ...item.upgrade,
+                                  template: e.target.value || null,
+                                },
+                              })
+                            }
+                            className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                          >
+                            <option value="">(None)</option>
+                            {workspace.upgrade_templates.map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.id}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">Max Upgrade Level</label>
+                          <input
+                            type="number"
+                            value={item.upgrade.max ?? ""}
+                            onChange={(e) =>
+                              update({
+                                upgrade: {
+                                  ...item.upgrade,
+                                  max: e.target.value ? Number(e.target.value) : null,
+                                },
+                              })
+                            }
+                            className="w-full px-2 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 {/* 3x3 Crafting Grid + Export Crafting Station */}
                 <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-3">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-slate-200">
-                        Crafting Recipe (3×3)
-                      </span>
-                      <label className="flex items-center gap-1.5 text-xs text-slate-300">
-                        <input
-                          type="checkbox"
-                          checked={crafting.shaped}
-                          onChange={(e) =>
-                            update({ crafting: { ...crafting, shaped: e.target.checked } })
-                          }
-                          className="accent-[#F59E0B]"
-                        />
-                        Shaped
-                      </label>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        value={stationName}
-                        onChange={(e) => setStationName(e.target.value)}
-                        placeholder="blacksmith"
-                        className="w-28 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
-                      />
-                      <button
-                        onClick={async () => {
-                          try {
-                            const out = await exportCraftingStation(stationName, item);
-                            onNotify(`Exported Crafting Station: ${out}`);
-                          } catch (err) {
-                            onNotify(String(err));
-                          }
-                        }}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#F59E0B] hover:bg-amber-400 text-slate-950 font-medium text-xs"
-                      >
-                        <Hammer className="w-3.5 h-3.5" />
-                        {t(lang, "exportStation")}
-                      </button>
-                    </div>
-                  </div>
+                  <OptionToggle
+                    label={lang === "vi" ? "Công thức chế tạo (Crafting 3×3)" : "Crafting Recipe (3×3)"}
+                    enabled={!!item.crafting}
+                    onToggle={(on) =>
+                      update({
+                        crafting: on
+                          ? { shaped: true, grid: Array(9).fill(""), output_amount: 1 }
+                          : null,
+                      })
+                    }
+                  />
+                  {item.crafting && (
+                    <>
+                      <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
+                        <label className="flex items-center gap-1.5 text-xs text-slate-300">
+                          <input
+                            type="checkbox"
+                            checked={crafting.shaped}
+                            onChange={(e) =>
+                              update({ crafting: { ...crafting, shaped: e.target.checked } })
+                            }
+                            className="accent-[#F59E0B]"
+                          />
+                          Shaped
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            value={stationName}
+                            onChange={(e) => setStationName(e.target.value)}
+                            placeholder="blacksmith"
+                            className="w-28 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                          />
+                          <button
+                            onClick={async () => {
+                              try {
+                                const out = await exportCraftingStation(stationName, item);
+                                onNotify(`Exported Crafting Station: ${out}`);
+                              } catch (err) {
+                                onNotify(String(err));
+                              }
+                            }}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#F59E0B] hover:bg-amber-400 text-slate-950 font-medium text-xs"
+                          >
+                            <Hammer className="w-3.5 h-3.5" />
+                            {t(lang, "exportStation")}
+                          </button>
+                        </div>
+                      </div>
 
-                  <div className="grid grid-cols-3 gap-2 max-w-md">
-                    {Array.from({ length: 9 }).map((_, idx) => (
-                      <input
-                        key={idx}
-                        value={crafting.grid[idx] || ""}
-                        onChange={(e) => {
-                          const nextGrid = [...crafting.grid];
-                          while (nextGrid.length < 9) nextGrid.push("");
-                          nextGrid[idx] = e.target.value.toUpperCase();
-                          update({ crafting: { ...crafting, grid: nextGrid } });
-                        }}
-                        placeholder={`Slot ${idx + 1}`}
-                        className="px-2 py-2 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-[11px] text-center text-slate-200 focus:border-[#F59E0B] focus:outline-none"
-                      />
-                    ))}
-                  </div>
+                      <div className="grid grid-cols-3 gap-2 max-w-md">
+                        {Array.from({ length: 9 }).map((_, idx) => (
+                          <input
+                            key={idx}
+                            value={crafting.grid[idx] || ""}
+                            onChange={(e) => {
+                              const nextGrid = [...crafting.grid];
+                              while (nextGrid.length < 9) nextGrid.push("");
+                              nextGrid[idx] = e.target.value.toUpperCase();
+                              update({ crafting: { ...crafting, grid: nextGrid } });
+                            }}
+                            placeholder={`Slot ${idx + 1}`}
+                            className="px-2 py-2 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-[11px] text-center text-slate-200 focus:border-[#F59E0B] focus:outline-none"
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             )}
