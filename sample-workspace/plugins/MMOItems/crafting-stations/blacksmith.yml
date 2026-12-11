@@ -1,0 +1,11 @@
+name: '&6Lò Rèn Thái Dương'
+layout: default
+recipes:
+  solar_greatsword:
+    output:
+      type: SWORD
+      id: SOLAR_GREATSWORD
+      amount: 1
+    ingredients:
+      - 'vanilla NETHERITE_INGOT 4'
+      - 'vanilla BLAZE_ROD 2'

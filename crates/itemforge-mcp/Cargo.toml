@@ -1,0 +1,18 @@
+[package]
+name = "itemforge-mcp"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "itemforge-mcp"
+path = "src/main.rs"
+
+[dependencies]
+itemforge-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+anyhow.workspace = true
+clap.workspace = true

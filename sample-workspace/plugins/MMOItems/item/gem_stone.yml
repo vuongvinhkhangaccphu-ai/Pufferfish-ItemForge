@@ -1,0 +1,11 @@
+RUBY_OF_FURY:
+  base:
+    material: EMERALD
+    name: '&cHồng Ngọc Cuồng Nộ'
+    tier: EPIC
+    gem-color: Red
+    attack-damage: 6.0
+    critical-strike-chance: 5.0
+    lore:
+      - '&7Khảm vào lỗ ngọc &cĐỏ &7để gia tăng sức công phá.'
+    hide-flags: true

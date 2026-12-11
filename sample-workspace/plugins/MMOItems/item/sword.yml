@@ -1,0 +1,103 @@
+IRON_LONGSWORD:
+  base:
+    material: IRON_SWORD
+    name: '&fTrường Kiếm Sắt Rèn'
+    tier: COMMON
+    required-level: 5
+    attack-damage: 8.0
+    attack-speed: 1.6
+    critical-strike-chance: 5.0
+    lore:
+      - '&7Một thanh kiếm sắt tiêu chuẩn của lính gác.'
+    unbreakable: true
+    hide-flags: true
+
+AZURE_BLADE:
+  base:
+    material: DIAMOND_SWORD
+    name: '&9Thanh Kiếm Lam Ngọc'
+    tier: RARE
+    required-level: 20
+    attack-damage:
+      base: 18.0
+      scale: 0.4
+      spread: 0.08
+      max-spread: 0.15
+    attack-speed: 1.7
+    critical-strike-chance: 14.0
+    critical-strike-power: 35.0
+    max-mana: 20.0
+    lore:
+      - '&7Được tôi luyện từ tinh thể băng phương Bắc.'
+    gem-sockets:
+      - Blue
+    upgrade:
+      template: WEAPON_STANDARD
+      max: 10
+    ability:
+      ability1:
+        type: FROST_NOVA
+        mode: RIGHT_CLICK
+        damage: 24.0
+        radius: 5.0
+        cooldown: 8.0
+        mana: 18.0
+    unbreakable: true
+    hide-flags: true
+
+SOLAR_GREATSWORD:
+  base:
+    material: NETHERITE_SWORD
+    name: '<gradient:#F59E0B:#EF4444>&lĐại Kiếm Thái Dương</gradient>'
+    tier: LEGENDARY
+    set: SOLAR_GUARDIAN
+    required-level: 45
+    required-class:
+      - Warrior
+      - Paladin
+    custom-model-data: 10401
+    attack-damage:
+      base: 42.0
+      scale: 0.8
+      spread: 0.05
+      max-spread: 0.12
+    attack-speed: 1.5
+    critical-strike-chance: 24.0
+    critical-strike-power: 65.0
+    skill-damage: 20.0
+    solar-affinity: 15.0
+    lore:
+      - '&7Lưỡi kiếm bùng cháy sức mạnh của Mặt Trời cổ đại.'
+      - '&8Rèn tại Lò Lửa Vô Tận.'
+    gem-sockets:
+      - Red
+      - Yellow
+    upgrade:
+      template: WEAPON_STANDARD
+      max: 15
+    ability:
+      ability1:
+        type: SOLAR_CLEAVE
+        mode: RIGHT_CLICK
+        damage: 65.0
+        radius: 6.5
+        cooldown: 10.0
+        mana: 25.0
+    unbreakable: true
+    hide-flags: true
+    disable-enchanting: false
+
+OVERPOWERED_TEST_BLADE:
+  base:
+    material: NETHERITE_SWORD
+    name: '<gradient:#F43F5E:#A855F7>&lKiếm Hỗn Mang (Outlier)</gradient>'
+    tier: MYTHIC
+    required-level: 50
+    attack-damage: 145.0
+    attack-speed: 2.2
+    critical-strike-chance: 45.0
+    critical-strike-power: 120.0
+    lore:
+      - '&7Món vũ khí cố tình quá mạnh để test Balance Matrix.'
+    unbreakable: true
+    hide-flags: true

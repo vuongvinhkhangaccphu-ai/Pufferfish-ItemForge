@@ -1,0 +1,40 @@
+SOLAR_CHESTPLATE:
+  base:
+    material: NETHERITE_CHESTPLATE
+    name: '<gradient:#F59E0B:#FBBF24>&lGiáp Ngực Thái Dương</gradient>'
+    tier: LEGENDARY
+    set: SOLAR_GUARDIAN
+    required-level: 45
+    armor: 10.0
+    armor-toughness: 4.0
+    max-health: 36.0
+    defense: 28.0
+    lore:
+      - '&7Tỏa ra hào quang bảo vệ chủ nhân trước lửa dữ.'
+    gem-sockets:
+      - Yellow
+      - Green
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 15
+    unbreakable: true
+    hide-flags: true
+
+FROST_ROBE:
+  base:
+    material: LEATHER_CHESTPLATE
+    name: '&bÁo Choàng Băng Giá'
+    tier: EPIC
+    set: FROST_WEAVER
+    required-level: 30
+    dye-color: '56 189 248'
+    armor: 5.0
+    max-health: 18.0
+    defense: 12.0
+    max-mana: 45.0
+    mana-regeneration: 4.5
+    magic-damage: 18.0
+    lore:
+      - '&7Dệt từ tơ băng vĩnh cửu.'
+    unbreakable: true
+    hide-flags: true

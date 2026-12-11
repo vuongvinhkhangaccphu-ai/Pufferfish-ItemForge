@@ -1,0 +1,16 @@
+[package]
+name = "itemforge-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "itemforge"
+path = "src/main.rs"
+
+[dependencies]
+itemforge-core.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true

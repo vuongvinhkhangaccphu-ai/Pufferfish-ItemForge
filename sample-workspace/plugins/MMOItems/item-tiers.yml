@@ -1,0 +1,30 @@
+COMMON:
+  name: '&fThường'
+  unidentification:
+    name: 'Vật phẩm chưa giám định'
+    prefix: '&f'
+UNCOMMON:
+  name: '&aHiếm'
+  unidentification:
+    name: 'Vật phẩm hiếm'
+    prefix: '&a'
+RARE:
+  name: '&9Quý Hiếm'
+  unidentification:
+    name: 'Vật phẩm quý hiếm'
+    prefix: '&9'
+EPIC:
+  name: '&5Sử Thi'
+  unidentification:
+    name: 'Vật phẩm sử thi'
+    prefix: '&5'
+LEGENDARY:
+  name: '<gradient:#F59E0B:#FDE047>Huyền Thoại</gradient>'
+  unidentification:
+    name: 'Vật phẩm huyền thoại'
+    prefix: '&6'
+MYTHIC:
+  name: '<gradient:#F43F5E:#EC4899>Thần Thoại</gradient>'
+  unidentification:
+    name: 'Vật phẩm thần thoại'
+    prefix: '&d'

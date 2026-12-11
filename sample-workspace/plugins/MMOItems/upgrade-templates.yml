@@ -1,0 +1,16 @@
+WEAPON_STANDARD:
+  modifier:
+    attack-damage:
+      value: 2.5
+      operation: ADD
+    critical-strike-chance:
+      value: 0.5
+      operation: ADD
+ARMOR_STANDARD:
+  modifier:
+    max-health:
+      value: 4.0
+      operation: ADD
+    defense:
+      value: 3.0
+      operation: ADD

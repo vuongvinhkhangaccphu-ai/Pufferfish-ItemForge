@@ -1,0 +1,295 @@
+use itemforge_core::*;
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager, State};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+struct AppState {
+    workspace_path: Mutex<PathBuf>,
+    resource_pack_path: Mutex<Option<PathBuf>>,
+    extra_jars: Mutex<Vec<JarExtractReport>>,
+    bridge_addr: Mutex<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct WorkspaceBundleResponse {
+    workspace: WorkspaceData,
+    schema: SchemaRegistry,
+    issues: Vec<ValidationIssue>,
+    bridge_addr: String,
+}
+
+fn default_sample_workspace() -> PathBuf {
+    let candidates = [
+        PathBuf::from("sample-workspace/plugins"),
+        PathBuf::from("../sample-workspace/plugins"),
+    ];
+    for c in candidates {
+        if c.exists() {
+            return c.canonicalize().unwrap_or(c);
+        }
+    }
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+fn build_bundle(state: &State<'_, AppState>) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    let rp_path = state
+        .resource_pack_path
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|p| p.to_string_lossy().to_string());
+    let ws = load_workspace(&ws_path, rp_path).map_err(|e| format!("[core] {}", e))?;
+    let mut schema = SchemaRegistry::embedded();
+    schema.merge_workspace(&ws);
+    for jar in state.extra_jars.lock().unwrap().iter() {
+        schema.merge_jar_report(jar);
+    }
+    let issues = validate_workspace(&ws, &schema);
+    let bridge_addr = state.bridge_addr.lock().unwrap().clone();
+    Ok(WorkspaceBundleResponse {
+        workspace: ws,
+        schema,
+        issues,
+        bridge_addr,
+    })
+}
+
+#[tauri::command]
+fn cmd_load_workspace(
+    path: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    if let Some(p) = path.filter(|s| !s.trim().is_empty()) {
+        let mut guard = state.workspace_path.lock().unwrap();
+        *guard = PathBuf::from(p);
+    }
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_set_resource_pack(
+    path: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let mut guard = state.resource_pack_path.lock().unwrap();
+    *guard = path.filter(|s| !s.trim().is_empty()).map(PathBuf::from);
+    drop(guard);
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_save_item(
+    item: ItemDocument,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    upsert_item(&ws_path, &item).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_delete_item(
+    item_type: String,
+    item_id: String,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    delete_item(&ws_path, &item_type, &item_id).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_parse_item_yaml(
+    id: String,
+    item_type: String,
+    source_file: String,
+    raw_yaml: String,
+) -> Result<ItemDocument, String> {
+    parse_item_yaml(&id, &item_type, &source_file, &raw_yaml).map_err(|e| format!("[core] {}", e))
+}
+
+#[tauri::command]
+fn cmd_render_item_yaml(item: ItemDocument) -> String {
+    render_item_yaml(&item)
+}
+
+#[tauri::command]
+fn cmd_render_tooltip(
+    item: ItemDocument,
+    show_raw: bool,
+    state: State<'_, AppState>,
+) -> Result<TooltipRenderResult, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    let ws = load_workspace(&ws_path, None).map_err(|e| format!("[core] {}", e))?;
+    Ok(render_item_tooltip(&item, &ws, show_raw))
+}
+
+#[tauri::command]
+fn cmd_resolve_texture(
+    material: String,
+    custom_model_data: Option<i64>,
+    item_model: Option<String>,
+    state: State<'_, AppState>,
+) -> Option<String> {
+    let rp = state.resource_pack_path.lock().unwrap().clone()?;
+    resolve_item_texture(&rp, &material, custom_model_data, item_model.as_deref())
+}
+
+#[tauri::command]
+fn cmd_upsert_skill_bundle(
+    bundle: SkillBundleInput,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    upsert_skill_bundle(&ws_path, &bundle).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_export_crafting_station(
+    station_name: String,
+    item: ItemDocument,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    export_crafting_station_recipe(&ws_path, &station_name, &item)
+        .map_err(|e| format!("[core] {}", e))
+}
+
+#[tauri::command]
+fn cmd_analyze_balance(
+    item_type: String,
+    state: State<'_, AppState>,
+) -> Result<BalanceReport, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    let ws = load_workspace(&ws_path, None).map_err(|e| format!("[core] {}", e))?;
+    Ok(analyze_balance(&ws, &item_type))
+}
+
+#[tauri::command]
+fn cmd_preview_bulk_adjust(
+    req: BulkAdjustRequest,
+    state: State<'_, AppState>,
+) -> Result<Vec<BulkAdjustDiff>, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    let ws = load_workspace(&ws_path, None).map_err(|e| format!("[core] {}", e))?;
+    Ok(preview_bulk_adjust(&ws, &req))
+}
+
+#[tauri::command]
+fn cmd_apply_bulk_adjust(
+    req: BulkAdjustRequest,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    let ws = load_workspace(&ws_path, None).map_err(|e| format!("[core] {}", e))?;
+    apply_bulk_adjust(&ws_path, &ws, &req).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_extract_jar_schema(
+    jar_path: String,
+    state: State<'_, AppState>,
+) -> Result<(JarExtractReport, WorkspaceBundleResponse), String> {
+    let report =
+        extract_schema_from_jar(std::path::Path::new(&jar_path)).map_err(|e| format!("[core] {}", e))?;
+    state.extra_jars.lock().unwrap().push(report.clone());
+    let bundle = build_bundle(&state)?;
+    Ok((report, bundle))
+}
+
+fn spawn_mcp_ipc_bridge(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let listener = match TcpListener::bind("127.0.0.1:47821").await {
+            Ok(l) => l,
+            Err(_) => match TcpListener::bind("127.0.0.1:0").await {
+                Ok(l) => l,
+                Err(e) => {
+                    eprintln!("[app] Failed to bind local MCP IPC bridge: {}", e);
+                    return;
+                }
+            },
+        };
+        if let Ok(addr) = listener.local_addr() {
+            let addr_str = addr.to_string();
+            eprintln!("[app] MCP Live IPC bridge listening on http://{}", addr_str);
+            if let Some(st) = app.try_state::<AppState>() {
+                *st.bridge_addr.lock().unwrap() = addr_str;
+            }
+        }
+
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                continue;
+            };
+            let app_handle = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut buf = vec![0u8; 16384];
+                let Ok(n) = socket.read(&mut buf).await else {
+                    return;
+                };
+                if n == 0 {
+                    return;
+                }
+                let raw = String::from_utf8_lossy(&buf[..n]);
+                let response = if raw.starts_with("GET /health") {
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{\"status\":\"ok\"}"
+                } else {
+                    if let Some(body_idx) = raw.find("\r\n\r\n") {
+                        let body = &raw[body_idx + 4..];
+                        if let Ok(json_val) = serde_json::from_str::<serde_json::Value>(body) {
+                            let _ = app_handle.emit("mcp-live-event", json_val);
+                        }
+                    }
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{\"received\":true}"
+                };
+                let _ = socket.write_all(response.as_bytes()).await;
+            });
+        }
+    });
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let initial_ws = default_sample_workspace();
+    eprintln!(
+        "[app] Starting PufferFish ItemForge (default workspace={})",
+        initial_ws.display()
+    );
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(AppState {
+            workspace_path: Mutex::new(initial_ws),
+            resource_pack_path: Mutex::new(None),
+            extra_jars: Mutex::new(Vec::new()),
+            bridge_addr: Mutex::new("127.0.0.1:47821".into()),
+        })
+        .setup(|app| {
+            spawn_mcp_ipc_bridge(app.handle().clone());
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            cmd_load_workspace,
+            cmd_set_resource_pack,
+            cmd_save_item,
+            cmd_delete_item,
+            cmd_parse_item_yaml,
+            cmd_render_item_yaml,
+            cmd_render_tooltip,
+            cmd_resolve_texture,
+            cmd_upsert_skill_bundle,
+            cmd_export_crafting_station,
+            cmd_analyze_balance,
+            cmd_preview_bulk_adjust,
+            cmd_apply_bulk_adjust,
+            cmd_extract_jar_schema,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running PufferFish ItemForge");
+}

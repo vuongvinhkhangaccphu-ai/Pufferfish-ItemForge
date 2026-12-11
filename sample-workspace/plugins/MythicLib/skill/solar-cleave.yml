@@ -1,0 +1,10 @@
+name: 'Solar Cleave'
+mythicmobs-skill-id: SolarCleave
+modifiers:
+  - damage
+  - radius
+  - cooldown
+  - mana
+lore:
+  - '&7Chém một vòng cung lửa gây &c<modifier.damage> &7sát thương'
+  - '&7trong bán kính &e<modifier.radius>m&7.'

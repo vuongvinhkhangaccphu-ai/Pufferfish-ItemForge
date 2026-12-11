@@ -1,0 +1,9 @@
+custom-stats:
+  SOLAR_AFFINITY:
+    name: 'Thái Dương Lực'
+    type: DOUBLE
+    lore-format: '&6☀ Thái Dương Lực: &f+{value}%'
+  BOSS_SLAYER:
+    name: 'Khắc Chế Boss'
+    type: DOUBLE
+    lore-format: '&c⚔ Sát thương Boss: &f+{value}%'

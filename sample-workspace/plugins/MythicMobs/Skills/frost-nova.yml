@@ -1,0 +1,7 @@
+FrostNova:
+  Cooldown: <modifier.cooldown>
+  Skills:
+  - sound{s=block.glass.break;v=1.0;p=1.2} @Self
+  - particlering{particle=snowflake;radius=<modifier.radius>;points=32;amount=3} @Self
+  - damage{a=<modifier.damage>} @EIR{r=<modifier.radius>}
+  - potion{type=SLOW;duration=80;level=2} @EIR{r=<modifier.radius>}
