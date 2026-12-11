@@ -433,6 +433,68 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
                       />
                     )}
                   </div>
+
+                  {/* Required Level */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-2.5 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Cấp yêu cầu (Level)" : "Required Level"}
+                      enabled={item.required_level != null}
+                      onToggle={(on) => update({ required_level: on ? 10 : null })}
+                    />
+                    {item.required_level != null && (
+                      <input
+                        type="number"
+                        value={item.required_level}
+                        onChange={(e) =>
+                          update({ required_level: e.target.value ? Number(e.target.value) : null })
+                        }
+                        className="w-full px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                      />
+                    )}
+                  </div>
+
+                  {/* Required Class (Hệ phái) */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-2.5 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Hệ phái yêu cầu (Class)" : "Required Class"}
+                      enabled={item.required_class.length > 0}
+                      onToggle={(on) => update({ required_class: on ? ["Warrior"] : [] })}
+                    />
+                    {item.required_class.length > 0 && (
+                      <input
+                        value={item.required_class.join(", ")}
+                        onChange={(e) =>
+                          update({
+                            required_class: e.target.value
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                        placeholder="Warrior, Paladin"
+                        className="w-full px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
+                      />
+                    )}
+                  </div>
+
+                  {/* Soulbound */}
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-2.5 space-y-2 sm:col-span-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Khóa linh hồn (Soulbound)" : "Soulbound"}
+                      enabled={item.soulbound_level != null}
+                      onToggle={(on) => update({ soulbound_level: on ? 1 : null })}
+                    />
+                    {item.soulbound_level != null && (
+                      <input
+                        type="number"
+                        value={item.soulbound_level}
+                        onChange={(e) =>
+                          update({ soulbound_level: e.target.value ? Number(e.target.value) : null })
+                        }
+                        className="w-32 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                      />
+                    )}
+                  </div>
                 </div>
 
                 {/* Flags */}
@@ -683,73 +745,9 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
               </div>
             )}
 
-            {/* TAB 4: GEMS, UPGRADE, REQUIREMENTS & 3x3 CRAFTING (ALL TOGGLEABLE) */}
+            {/* TAB 4: GEMS, UPGRADE & 3x3 CRAFTING (ALL TOGGLEABLE) */}
             {tab === "gemcraft" && (
               <div className="space-y-3 max-w-3xl">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* Required Level */}
-                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
-                    <OptionToggle
-                      label={lang === "vi" ? "Cấp yêu cầu (Level)" : "Required Level"}
-                      enabled={item.required_level != null}
-                      onToggle={(on) => update({ required_level: on ? 10 : null })}
-                    />
-                    {item.required_level != null && (
-                      <input
-                        type="number"
-                        value={item.required_level}
-                        onChange={(e) =>
-                          update({ required_level: e.target.value ? Number(e.target.value) : null })
-                        }
-                        className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
-                      />
-                    )}
-                  </div>
-
-                  {/* Required Class */}
-                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
-                    <OptionToggle
-                      label={lang === "vi" ? "Hệ phái (Class)" : "Required Class"}
-                      enabled={item.required_class.length > 0}
-                      onToggle={(on) => update({ required_class: on ? ["Warrior"] : [] })}
-                    />
-                    {item.required_class.length > 0 && (
-                      <input
-                        value={item.required_class.join(", ")}
-                        onChange={(e) =>
-                          update({
-                            required_class: e.target.value
-                              .split(",")
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                        placeholder="Warrior, Paladin"
-                        className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] text-xs text-slate-100"
-                      />
-                    )}
-                  </div>
-
-                  {/* Soulbound */}
-                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
-                    <OptionToggle
-                      label={lang === "vi" ? "Khóa linh hồn (Soulbound)" : "Soulbound"}
-                      enabled={item.soulbound_level != null}
-                      onToggle={(on) => update({ soulbound_level: on ? 1 : null })}
-                    />
-                    {item.soulbound_level != null && (
-                      <input
-                        type="number"
-                        value={item.soulbound_level}
-                        onChange={(e) =>
-                          update({ soulbound_level: e.target.value ? Number(e.target.value) : null })
-                        }
-                        className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
-                      />
-                    )}
-                  </div>
-                </div>
-
                 {/* Gems & Upgrade */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
