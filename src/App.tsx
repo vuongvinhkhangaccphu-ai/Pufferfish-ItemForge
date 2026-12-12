@@ -10,6 +10,7 @@ import {
 import {
   analyzeBalance,
   deleteItem,
+  exportPack,
   listenMcpEvents,
   loadWorkspace,
   pickFolderDialog,
@@ -309,6 +310,21 @@ export const App: React.FC = () => {
                   onCreateItem={handleCreateItem}
                   onDuplicateItem={handleDuplicateItem}
                   onDeleteItem={handleDeleteItem}
+                  onExportPack={async (setFilter) => {
+                    try {
+                      const packName = setFilter
+                        ? `${setFilter.toLowerCase()}-pack`
+                        : "workspace-pack";
+                      const rep = await exportPack(packName, setFilter, null);
+                      notify(
+                        lang === "vi"
+                          ? `Đã xuất ${rep.item_count} item + ${rep.mythiclib_skill_count} skill → ${rep.out_path}`
+                          : `Exported ${rep.item_count} items + ${rep.mythiclib_skill_count} skills → ${rep.out_path}`
+                      );
+                    } catch (err) {
+                      notify(String(err));
+                    }
+                  }}
                 />
                 <ItemEditor
                   lang={lang}

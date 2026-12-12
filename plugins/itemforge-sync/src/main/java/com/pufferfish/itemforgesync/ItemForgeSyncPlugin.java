@@ -1,0 +1,287 @@
+package com.pufferfish.itemforgesync;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.PluginManager;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+public final class ItemForgeSyncPlugin extends JavaPlugin implements TabCompleter {
+
+    private static final String PREFIX = ChatColor.GOLD + "[ItemForgeSync] " + ChatColor.RESET;
+    private File importDir;
+    private File backupRoot;
+
+    @Override
+    public void onEnable() {
+        importDir = new File(getDataFolder(), "import");
+        backupRoot = new File(getDataFolder(), "backups");
+        if (!importDir.exists()) {
+            importDir.mkdirs();
+        }
+        if (!backupRoot.exists()) {
+            backupRoot.mkdirs();
+        }
+        if (getCommand("ifimport") != null) {
+            getCommand("ifimport").setTabCompleter(this);
+        }
+        getLogger().info("Ready. Drop .ifpack.yml files into plugins/ItemForgeSync/import/ and run /ifimport <name>");
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission("itemforgesync.admin")) {
+            sender.sendMessage(PREFIX + ChatColor.RED + "You do not have permission.");
+            return true;
+        }
+
+        if (command.getName().equalsIgnoreCase("iflist")) {
+            List<String> packs = listPackNames();
+            if (packs.isEmpty()) {
+                sender.sendMessage(PREFIX + ChatColor.GRAY + "No .ifpack.yml files found in plugins/ItemForgeSync/import/");
+            } else {
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Available packs (" + packs.size() + "): "
+                        + ChatColor.WHITE + String.join(", ", packs));
+            }
+            return true;
+        }
+
+        if (command.getName().equalsIgnoreCase("ifimport")) {
+            if (args.length < 1) {
+                sender.sendMessage(PREFIX + ChatColor.YELLOW + "Usage: /ifimport <pack-name> [--no-reload]");
+                return true;
+            }
+            String rawName = args[0];
+            boolean noReload = args.length >= 2 && args[1].equalsIgnoreCase("--no-reload");
+            File packFile = resolvePackFile(rawName);
+            if (packFile == null || !packFile.exists()) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "Pack not found: " + rawName);
+                return true;
+            }
+
+            try {
+                ImportStats stats = applyPack(packFile);
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "Imported '" + stats.packName + "': "
+                        + stats.items + " items, "
+                        + stats.mlSkills + " MythicLib skills, "
+                        + stats.mmSkills + " MythicMobs skills, "
+                        + stats.tiers + " tiers, "
+                        + stats.sets + " sets.");
+                sender.sendMessage(PREFIX + ChatColor.GRAY + "Backup saved to: " + stats.backupFolder);
+
+                if (!noReload) {
+                    scheduleOrderedReload(sender);
+                }
+            } catch (Exception ex) {
+                sender.sendMessage(PREFIX + ChatColor.RED + "Import failed: " + ex.getMessage());
+                getLogger().severe("Failed to import pack " + packFile.getName() + ": " + ex.getMessage());
+            }
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (command.getName().equalsIgnoreCase("ifimport")) {
+            if (args.length == 1) {
+                String prefix = args[0].toLowerCase(Locale.ROOT);
+                List<String> out = new ArrayList<>();
+                for (String p : listPackNames()) {
+                    if (p.toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                        out.add(p);
+                    }
+                }
+                return out;
+            }
+            if (args.length == 2) {
+                return Collections.singletonList("--no-reload");
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    private List<String> listPackNames() {
+        File[] files = importDir.listFiles((dir, name) -> name.endsWith(".ifpack.yml") || name.endsWith(".yml"));
+        if (files == null) {
+            return Collections.emptyList();
+        }
+        List<String> names = new ArrayList<>();
+        for (File f : files) {
+            names.add(f.getName().replace(".ifpack.yml", "").replace(".yml", ""));
+        }
+        Collections.sort(names);
+        return names;
+    }
+
+    private File resolvePackFile(String rawName) {
+        for (String candidate : Arrays.asList(rawName, rawName + ".ifpack.yml", rawName + ".yml")) {
+            File f = new File(importDir, candidate);
+            if (f.exists() && f.isFile()) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    private ImportStats applyPack(File packFile) throws IOException {
+        YamlConfiguration pack = YamlConfiguration.loadConfiguration(packFile);
+        String packName = pack.getString("pack_name", packFile.getName());
+
+        File pluginsDir = getDataFolder().getParentFile();
+        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        File backupDir = new File(backupRoot, stamp + "_" + packName.replaceAll("[^a-zA-Z0-9_-]", "_"));
+        backupDir.mkdirs();
+
+        ImportStats stats = new ImportStats();
+        stats.packName = packName;
+        stats.backupFolder = backupDir.getName();
+
+        // 1. Merge Tiers -> plugins/MMOItems/item-tiers.yml
+        ConfigurationSection tiers = pack.getConfigurationSection("tiers");
+        if (tiers != null) {
+            File target = new File(pluginsDir, "MMOItems/item-tiers.yml");
+            stats.tiers = mergeSectionIntoYaml(target, tiers, backupDir, "MMOItems/item-tiers.yml");
+        }
+
+        // 2. Merge Sets -> plugins/MMOItems/item-sets.yml
+        ConfigurationSection sets = pack.getConfigurationSection("sets");
+        if (sets != null) {
+            File target = new File(pluginsDir, "MMOItems/item-sets.yml");
+            stats.sets = mergeSectionIntoYaml(target, sets, backupDir, "MMOItems/item-sets.yml");
+        }
+
+        // 3. Write MythicMobs skills -> plugins/MythicMobs/Skills/<file>
+        ConfigurationSection mmSkills = pack.getConfigurationSection("mythicmobs_skills");
+        if (mmSkills != null) {
+            for (String fileName : mmSkills.getKeys(false)) {
+                String content = mmSkills.getString(fileName);
+                if (content != null) {
+                    File target = new File(pluginsDir, "MythicMobs/Skills/" + fileName);
+                    writeRawWithBackup(target, content, backupDir, "MythicMobs/Skills/" + fileName);
+                    stats.mmSkills++;
+                }
+            }
+        }
+
+        // 4. Write MythicLib skills -> plugins/MythicLib/skill/<file>
+        ConfigurationSection mlSkills = pack.getConfigurationSection("mythiclib_skills");
+        if (mlSkills != null) {
+            for (String fileName : mlSkills.getKeys(false)) {
+                String content = mlSkills.getString(fileName);
+                if (content != null) {
+                    File target = new File(pluginsDir, "MythicLib/skill/" + fileName);
+                    writeRawWithBackup(target, content, backupDir, "MythicLib/skill/" + fileName);
+                    stats.mlSkills++;
+                }
+            }
+        }
+
+        // 5. Merge MMOItems -> plugins/MMOItems/item/<type>.yml (preserves untouched items)
+        ConfigurationSection mmoitems = pack.getConfigurationSection("mmoitems");
+        if (mmoitems != null) {
+            for (String itemType : mmoitems.getKeys(false)) {
+                ConfigurationSection itemsSec = mmoitems.getConfigurationSection(itemType);
+                if (itemsSec == null) {
+                    continue;
+                }
+                String rel = "MMOItems/item/" + itemType.toLowerCase(Locale.ROOT) + ".yml";
+                File target = new File(pluginsDir, rel);
+                stats.items += mergeSectionIntoYaml(target, itemsSec, backupDir, rel);
+            }
+        }
+
+        return stats;
+    }
+
+    private int mergeSectionIntoYaml(File target, ConfigurationSection incoming, File backupDir, String relPath) throws IOException {
+        backupIfExists(target, backupDir, relPath);
+        if (target.getParentFile() != null) {
+            target.getParentFile().mkdirs();
+        }
+        YamlConfiguration existing = target.exists() ? YamlConfiguration.loadConfiguration(target) : new YamlConfiguration();
+        int count = 0;
+        for (String key : incoming.getKeys(false)) {
+            existing.set(key, incoming.get(key));
+            count++;
+        }
+        existing.save(target);
+        return count;
+    }
+
+    private void writeRawWithBackup(File target, String content, File backupDir, String relPath) throws IOException {
+        backupIfExists(target, backupDir, relPath);
+        if (target.getParentFile() != null) {
+            target.getParentFile().mkdirs();
+        }
+        Files.writeString(target.toPath(), content, StandardCharsets.UTF_8);
+    }
+
+    private void backupIfExists(File target, File backupDir, String relPath) throws IOException {
+        if (!target.exists()) {
+            return;
+        }
+        File dst = new File(backupDir, relPath);
+        if (dst.getParentFile() != null) {
+            dst.getParentFile().mkdirs();
+        }
+        Files.copy(target.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /**
+     * Reloads plugins in strict dependency order: MythicMobs -> MythicLib -> MMOItems.
+     */
+    private void scheduleOrderedReload(CommandSender sender) {
+        PluginManager pm = Bukkit.getPluginManager();
+        long delay = 0L;
+
+        if (pm.isPluginEnabled("MythicMobs")) {
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mm reload");
+                sender.sendMessage(PREFIX + ChatColor.AQUA + "[1/3] Reloaded MythicMobs.");
+            }, delay);
+            delay += 20L;
+        }
+        if (pm.isPluginEnabled("MythicLib")) {
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ml reload");
+                sender.sendMessage(PREFIX + ChatColor.AQUA + "[2/3] Reloaded MythicLib.");
+            }, delay);
+            delay += 20L;
+        }
+        if (pm.isPluginEnabled("MMOItems")) {
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mi reload");
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "[3/3] Reloaded MMOItems. Ready in-game!");
+            }, delay);
+        }
+    }
+
+    private static final class ImportStats {
+        String packName;
+        String backupFolder;
+        int items;
+        int mlSkills;
+        int mmSkills;
+        int tiers;
+        int sets;
+    }
+}

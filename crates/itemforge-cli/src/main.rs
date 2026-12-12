@@ -34,6 +34,21 @@ enum Commands {
     ExtractJar {
         jar_path: PathBuf,
     },
+    /// Export a Set (or full workspace) into a single .ifpack.yml bundle for ItemForgeSync plugin
+    ExportPack {
+        plugins_dir: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        set: Option<String>,
+        #[arg(long, default_value = "itemforge-pack")]
+        name: String,
+    },
+    /// Import a .ifpack.yml bundle into a plugins/ directory
+    ImportPack {
+        plugins_dir: PathBuf,
+        pack_path: PathBuf,
+    },
 }
 
 fn main() -> ExitCode {
@@ -122,6 +137,40 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Commands::ExtractJar { jar_path } => {
             let report = extract_schema_from_jar(&jar_path)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::ExportPack {
+            plugins_dir,
+            out,
+            set,
+            name,
+        } => {
+            let ws = load_workspace(&plugins_dir, None)?;
+            let report = export_pack(&ws, &name, set.as_deref(), &out)?;
+            println!(
+                "[core] Exported pack '{}' -> {} ({} items, {} MythicLib skills, {} MythicMobs skills)",
+                report.pack_name,
+                report.out_path,
+                report.item_count,
+                report.mythiclib_skill_count,
+                report.mythicmobs_skill_count
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::ImportPack {
+            plugins_dir,
+            pack_path,
+        } => {
+            let report = import_pack(&plugins_dir, &pack_path)?;
+            println!(
+                "[core] Imported pack '{}' ({} items, {} MythicLib skills, {} MythicMobs skills, {} tiers, {} sets)",
+                report.pack_name,
+                report.items_imported,
+                report.mythiclib_skills_imported,
+                report.mythicmobs_skills_imported,
+                report.tiers_merged,
+                report.sets_merged
+            );
             Ok(ExitCode::SUCCESS)
         }
     }

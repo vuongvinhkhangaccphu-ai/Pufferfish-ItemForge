@@ -1,6 +1,7 @@
 pub mod balance;
 pub mod jar_extractor;
 pub mod models;
+pub mod pack;
 pub mod schema;
 pub mod tooltip;
 pub mod validator;
@@ -9,6 +10,7 @@ pub mod workspace;
 pub use balance::{analyze_balance, apply_bulk_adjust, compute_item_metrics, preview_bulk_adjust};
 pub use jar_extractor::extract_schema_from_jar;
 pub use models::*;
+pub use pack::{export_pack, import_pack, PackExportReport, PackImportReport};
 pub use schema::SchemaRegistry;
 pub use tooltip::{parse_mc_line, render_item_tooltip};
 pub use validator::{validate_item, validate_workspace};
@@ -239,5 +241,32 @@ SECOND_BLADE:
         assert_eq!(op_metrics.dps, 360.0);
         assert_eq!(op_metrics.status, "overpowered");
         assert!(report.outliers.iter().any(|o| o.item_id == "OP_SWORD"));
+    }
+
+    #[test]
+    fn test_export_and_import_pack_round_trip() {
+        let src_dir = setup_temp_workspace();
+        let src_plugins = src_dir.path().join("plugins");
+        let ws = load_workspace(&src_plugins, None).unwrap();
+
+        let pack_file = src_dir.path().join("test-pack.ifpack.yml");
+        let exp = export_pack(&ws, "test-pack", None, &pack_file).unwrap();
+        assert_eq!(exp.item_count, 2);
+        assert!(pack_file.exists());
+
+        let dst_dir = tempdir().unwrap();
+        let dst_plugins = dst_dir.path().join("plugins");
+        let imp = import_pack(&dst_plugins, &pack_file).unwrap();
+        assert_eq!(imp.items_imported, 2);
+        assert_eq!(imp.tiers_merged, 2);
+
+        let dst_ws = load_workspace(&dst_plugins, None).unwrap();
+        let mut schema = SchemaRegistry::embedded();
+        schema.merge_workspace(&dst_ws);
+        let errors: Vec<_> = validate_workspace(&dst_ws, &schema)
+            .into_iter()
+            .filter(|i| i.severity == IssueSeverity::Error)
+            .collect();
+        assert!(errors.is_empty(), "Imported pack should validate cleanly: {:?}", errors);
     }
 }

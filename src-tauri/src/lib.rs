@@ -203,6 +203,25 @@ fn cmd_extract_jar_schema(
     Ok((report, bundle))
 }
 
+#[tauri::command]
+fn cmd_export_pack(
+    pack_name: String,
+    set_filter: Option<String>,
+    out_path: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<PackExportReport, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    let ws = load_workspace(&ws_path, None).map_err(|e| format!("[core] {}", e))?;
+    let target = match out_path.filter(|s| !s.trim().is_empty()) {
+        Some(p) => PathBuf::from(p),
+        None => {
+            let slug = pack_name.to_lowercase().replace(' ', "-");
+            ws_path.join("ItemForgeSync").join("import").join(format!("{}.ifpack.yml", slug))
+        }
+    };
+    export_pack(&ws, &pack_name, set_filter.as_deref(), &target).map_err(|e| format!("[core] {}", e))
+}
+
 fn spawn_mcp_ipc_bridge(app: AppHandle) {
     // 1. Workspace file-mailbox watcher (works seamlessly across WSL2 <-> Windows with zero firewall/wslconfig setup)
     let app_for_mailbox = app.clone();
@@ -312,6 +331,7 @@ pub fn run() {
             cmd_preview_bulk_adjust,
             cmd_apply_bulk_adjust,
             cmd_extract_jar_schema,
+            cmd_export_pack,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PufferFish ItemForge");

@@ -9,6 +9,7 @@ import {
   Package,
   Layers,
   Filter,
+  PackageCheck,
 } from "lucide-react";
 import { ItemDocument, ItemSet, ItemTier, Lang, ValidationIssue } from "../types";
 import { t } from "../i18n";
@@ -26,6 +27,7 @@ interface ItemSidebarProps {
   onCreateItem: (itemType: string, initialSet?: string | null) => void;
   onDuplicateItem: (item: ItemDocument) => void;
   onDeleteItem: (item: ItemDocument) => void;
+  onExportPack: (setFilter: string | null) => void;
 }
 
 export const ItemSidebar: React.FC<ItemSidebarProps> = ({
@@ -41,6 +43,7 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
   onCreateItem,
   onDuplicateItem,
   onDeleteItem,
+  onExportPack,
 }) => {
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState("ALL");
@@ -249,6 +252,25 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        {/* 1-Click Export Pack (.ifpack.yml) for ItemForgeSync plugin */}
+        <button
+          onClick={() =>
+            onExportPack(setFilter !== "ALL" && setFilter !== UNASSIGNED_KEY ? setFilter : null)
+          }
+          className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded bg-[#151C2C] hover:bg-[#1E293B] border border-[#1E293B] hover:border-[#F59E0B]/60 text-[11px] font-medium text-slate-200 transition"
+        >
+          <PackageCheck className="w-3.5 h-3.5 text-[#10B981]" />
+          <span>
+            {setFilter !== "ALL" && setFilter !== UNASSIGNED_KEY
+              ? lang === "vi"
+                ? `Xuất Pack Set: ${setFilter}`
+                : `Export Set Pack: ${setFilter}`
+              : lang === "vi"
+              ? "Xuất Pack (.ifpack.yml)"
+              : "Export Pack (.ifpack.yml)"}
+          </span>
+        </button>
       </div>
 
       {/* Category / Set Tree */}

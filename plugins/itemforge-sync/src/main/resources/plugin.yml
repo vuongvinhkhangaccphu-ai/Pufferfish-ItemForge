@@ -1,0 +1,25 @@
+name: ItemForgeSync
+version: 0.1.0
+main: com.pufferfish.itemforgesync.ItemForgeSyncPlugin
+api-version: '1.20'
+author: PufferFish Tools
+description: Import 1-file .ifpack.yml bundles from PufferFish ItemForge into MythicMobs, MythicLib, and MMOItems with ordered reload.
+softdepend:
+  - MythicMobs
+  - MythicLib
+  - MMOItems
+
+commands:
+  ifimport:
+    description: Import a .ifpack.yml pack from plugins/ItemForgeSync/import/ and reload plugins in order.
+    usage: /ifimport <pack-name> [--no-reload]
+    permission: itemforgesync.admin
+  iflist:
+    description: List available .ifpack.yml packs in plugins/ItemForgeSync/import/.
+    usage: /iflist
+    permission: itemforgesync.admin
+
+permissions:
+  itemforgesync.admin:
+    description: Allows importing ItemForge packs and reloading plugins.
+    default: op

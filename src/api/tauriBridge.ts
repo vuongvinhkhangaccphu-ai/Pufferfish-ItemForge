@@ -151,3 +151,22 @@ export async function extractJarSchema(
     jarPath,
   });
 }
+
+export async function exportPack(
+  packName: string,
+  setFilter?: string | null,
+  outPath?: string | null
+): Promise<{
+  pack_name: string;
+  out_path: string;
+  item_count: number;
+  mythiclib_skill_count: number;
+  mythicmobs_skill_count: number;
+  set_filter?: string | null;
+}> {
+  return invokeTauri("cmd_export_pack", {
+    packName,
+    setFilter: setFilter ?? null,
+    outPath: outPath ?? null,
+  });
+}
