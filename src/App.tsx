@@ -176,8 +176,9 @@ export const App: React.FC = () => {
     setDirty(true);
   };
 
-  const handleCreateItem = (itemType: string) => {
-    const id = `NEW_${itemType}_${Math.floor(100 + Math.random() * 900)}`;
+  const handleCreateItem = (itemType: string, initialSet?: string | null) => {
+    const prefix = initialSet ? `${initialSet}_` : "NEW_";
+    const id = `${prefix}${itemType}_${Math.floor(100 + Math.random() * 900)}`;
     const created: ItemDocument = {
       id,
       item_type: itemType,
@@ -185,7 +186,7 @@ export const App: React.FC = () => {
       material: itemType === "ARMOR" ? "DIAMOND_CHESTPLATE" : itemType === "BOW" ? "BOW" : "DIAMOND_SWORD",
       name: `<gradient:#F59E0B:#FDE047>&l${id}</gradient>`,
       tier: bundle?.workspace.tiers[0]?.id || "COMMON",
-      set: null,
+      set: initialSet ?? null,
       lore: ["&7Vật phẩm mới tạo từ PufferFish ItemForge."],
       custom_model_data: null,
       item_model: null,
@@ -300,6 +301,7 @@ export const App: React.FC = () => {
                   items={bundle.workspace.items}
                   itemTypes={bundle.workspace.item_types}
                   tiers={bundle.workspace.tiers}
+                  sets={bundle.workspace.sets}
                   issues={bundle.issues}
                   selectedKey={selectedKey}
                   searchInputRef={searchRef}

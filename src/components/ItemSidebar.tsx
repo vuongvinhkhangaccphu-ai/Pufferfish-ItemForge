@@ -7,9 +7,10 @@ import {
   ChevronRight,
   ChevronDown,
   Package,
+  Layers,
   Filter,
 } from "lucide-react";
-import { ItemDocument, ItemTier, Lang, ValidationIssue } from "../types";
+import { ItemDocument, ItemSet, ItemTier, Lang, ValidationIssue } from "../types";
 import { t } from "../i18n";
 
 interface ItemSidebarProps {
@@ -17,11 +18,12 @@ interface ItemSidebarProps {
   items: ItemDocument[];
   itemTypes: string[];
   tiers: ItemTier[];
+  sets: ItemSet[];
   issues: ValidationIssue[];
   selectedKey: string | null;
   searchInputRef: React.RefObject<HTMLInputElement>;
   onSelect: (item: ItemDocument) => void;
-  onCreateItem: (itemType: string) => void;
+  onCreateItem: (itemType: string, initialSet?: string | null) => void;
   onDuplicateItem: (item: ItemDocument) => void;
   onDeleteItem: (item: ItemDocument) => void;
 }
@@ -31,6 +33,7 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
   items,
   itemTypes,
   tiers,
+  sets,
   issues,
   selectedKey,
   searchInputRef,
@@ -41,8 +44,18 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
 }) => {
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState("ALL");
+  const [setFilter, setSetFilter] = useState("ALL");
+  const [groupBy, setGroupBy] = useState<"type" | "set">("set");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [createType, setCreateType] = useState("SWORD");
+
+  const allSetIds = useMemo(() => {
+    const s = new Set<string>(sets.map((x) => x.id));
+    for (const it of items) {
+      if (it.set && it.set.trim()) s.add(it.set);
+    }
+    return Array.from(s).sort();
+  }, [sets, items]);
 
   const errorKeys = useMemo(() => {
     const s = new Set<string>();
@@ -54,25 +67,43 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
     return s;
   }, [issues]);
 
+  const UNASSIGNED_KEY = "__UNASSIGNED__";
+
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
     const map = new Map<string, ItemDocument[]>();
     for (const it of items) {
       if (tierFilter !== "ALL" && (it.tier || "") !== tierFilter) continue;
+      if (setFilter === UNASSIGNED_KEY) {
+        if (it.set && it.set.trim()) continue;
+      } else if (setFilter !== "ALL") {
+        if ((it.set || "") !== setFilter) continue;
+      }
       if (
         q &&
         !it.id.toLowerCase().includes(q) &&
         !it.name.toLowerCase().includes(q) &&
-        !it.item_type.toLowerCase().includes(q)
+        !it.item_type.toLowerCase().includes(q) &&
+        !(it.set || "").toLowerCase().includes(q)
       ) {
         continue;
       }
-      const list = map.get(it.item_type) || [];
+      const groupKey =
+        groupBy === "set"
+          ? it.set && it.set.trim()
+            ? it.set
+            : UNASSIGNED_KEY
+          : it.item_type;
+      const list = map.get(groupKey) || [];
       list.push(it);
-      map.set(it.item_type, list);
+      map.set(groupKey, list);
     }
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [items, query, tierFilter]);
+    return Array.from(map.entries()).sort((a, b) => {
+      if (a[0] === UNASSIGNED_KEY) return 1;
+      if (b[0] === UNASSIGNED_KEY) return -1;
+      return a[0].localeCompare(b[0]);
+    });
+  }, [items, query, tierFilter, setFilter, groupBy]);
 
   const selectedItem = useMemo(
     () => items.find((i) => `${i.item_type}:${i.id}` === selectedKey) || null,
@@ -111,20 +142,67 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          <select
-            value={tierFilter}
-            onChange={(e) => setTierFilter(e.target.value)}
-            className="flex-1 bg-[#0B0F17] border border-[#1E293B] rounded px-2 py-1 text-xs text-slate-300 focus:outline-none focus:border-[#F59E0B]"
+        {/* Group Mode Switch: By Set vs By Type */}
+        <div className="grid grid-cols-2 gap-1 p-0.5 rounded bg-[#0B0F17] border border-[#1E293B]">
+          <button
+            onClick={() => setGroupBy("set")}
+            className={`flex items-center justify-center gap-1 py-1 rounded text-[11px] font-medium transition ${
+              groupBy === "set"
+                ? "bg-[#F59E0B] text-slate-950"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
           >
-            <option value="ALL">{t(lang, "allTiers")}</option>
-            {tiers.map((tr) => (
-              <option key={tr.id} value={tr.id}>
-                {tr.id}
+            <Layers className="w-3 h-3" />
+            <span>{lang === "vi" ? "Theo Bộ (Set)" : "By Set"}</span>
+          </button>
+          <button
+            onClick={() => setGroupBy("type")}
+            className={`flex items-center justify-center gap-1 py-1 rounded text-[11px] font-medium transition ${
+              groupBy === "type"
+                ? "bg-[#F59E0B] text-slate-950"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Package className="w-3 h-3" />
+            <span>{lang === "vi" ? "Theo Loại" : "By Type"}</span>
+          </button>
+        </div>
+
+        {/* Set + Tier Filters */}
+        <div className="grid grid-cols-2 gap-1.5">
+          <div className="flex items-center gap-1 min-w-0">
+            <Layers className="w-3 h-3 text-[#F59E0B] shrink-0" />
+            <select
+              value={setFilter}
+              onChange={(e) => setSetFilter(e.target.value)}
+              className="flex-1 min-w-0 bg-[#0B0F17] border border-[#1E293B] rounded px-1.5 py-1 text-[11px] text-slate-300 focus:outline-none focus:border-[#F59E0B]"
+            >
+              <option value="ALL">{lang === "vi" ? "Tất cả Set" : "All Sets"}</option>
+              <option value={UNASSIGNED_KEY}>
+                {lang === "vi" ? "Chưa gắn Set" : "No Set"}
               </option>
-            ))}
-          </select>
+              {allSetIds.map((sid) => (
+                <option key={sid} value={sid}>
+                  {sid}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-1 min-w-0">
+            <Filter className="w-3 h-3 text-slate-500 shrink-0" />
+            <select
+              value={tierFilter}
+              onChange={(e) => setTierFilter(e.target.value)}
+              className="flex-1 min-w-0 bg-[#0B0F17] border border-[#1E293B] rounded px-1.5 py-1 text-[11px] text-slate-300 focus:outline-none focus:border-[#F59E0B]"
+            >
+              <option value="ALL">{t(lang, "allTiers")}</option>
+              {tiers.map((tr) => (
+                <option key={tr.id} value={tr.id}>
+                  {tr.id}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* Create / Duplicate / Delete Bar */}
@@ -143,7 +221,12 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
             )}
           </select>
           <button
-            onClick={() => onCreateItem(createType)}
+            onClick={() =>
+              onCreateItem(
+                createType,
+                setFilter !== "ALL" && setFilter !== UNASSIGNED_KEY ? setFilter : null
+              )
+            }
             className="flex-1 flex items-center justify-center gap-1 px-2 py-1 rounded bg-[#F59E0B] hover:bg-amber-400 text-slate-950 font-medium text-xs transition"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -168,26 +251,40 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
         </div>
       </div>
 
-      {/* Category Tree */}
+      {/* Category / Set Tree */}
       <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
-        {grouped.map(([type, list]) => {
-          const isCollapsed = !!collapsed[type];
+        {grouped.map(([groupKey, list]) => {
+          const isCollapsed = !!collapsed[groupKey];
+          const isUnassigned = groupKey === UNASSIGNED_KEY;
+          const groupLabel = isUnassigned
+            ? lang === "vi"
+              ? "Chưa gắn Set"
+              : "Unassigned"
+            : groupKey;
           return (
-            <div key={type}>
+            <div key={groupKey}>
               <button
-                onClick={() => setCollapsed((p) => ({ ...p, [type]: !p[type] }))}
+                onClick={() => setCollapsed((p) => ({ ...p, [groupKey]: !p[groupKey] }))}
                 className="w-full flex items-center justify-between px-2 py-1 rounded text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:bg-[#151C2C]"
               >
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5 min-w-0 truncate">
                   {isCollapsed ? (
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                   ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                   )}
-                  <Package className="w-3 h-3 text-[#F59E0B]" />
-                  {type}
+                  {groupBy === "set" ? (
+                    <Layers
+                      className={`w-3 h-3 shrink-0 ${
+                        isUnassigned ? "text-slate-500" : "text-[#F59E0B]"
+                      }`}
+                    />
+                  ) : (
+                    <Package className="w-3 h-3 shrink-0 text-[#F59E0B]" />
+                  )}
+                  <span className="truncate">{groupLabel}</span>
                 </span>
-                <span className="font-mono text-[10px] text-slate-500">{list.length}</span>
+                <span className="font-mono text-[10px] text-slate-500 shrink-0">{list.length}</span>
               </button>
 
               {!isCollapsed && (
@@ -211,7 +308,9 @@ export const ItemSidebar: React.FC<ItemSidebarProps> = ({
                             {hasErr && <span className="w-1.5 h-1.5 rounded-full bg-[#F43F5E] shrink-0" />}
                             <span className="font-mono text-xs truncate">{it.id}</span>
                           </div>
-                          <div className="text-[10px] text-slate-500 truncate">{it.material}</div>
+                          <div className="text-[10px] text-slate-500 truncate">
+                            {groupBy === "set" ? `${it.item_type} • ${it.material}` : it.material}
+                          </div>
                         </div>
                         {it.tier && (
                           <span
