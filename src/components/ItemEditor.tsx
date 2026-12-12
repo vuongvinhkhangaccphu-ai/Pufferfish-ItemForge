@@ -524,7 +524,7 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
                       onChange={(e) => update({ hide_flags: e.target.checked })}
                       className="accent-[#F59E0B]"
                     />
-                    Hide Flags
+                    Hide Enchants (hide-enchants)
                   </label>
                 </div>
 

@@ -199,6 +199,11 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
         if (val instanceof ConfigurationSection sec) {
             Map<String, Object> map = new LinkedHashMap<>();
             for (String k : sec.getKeys(false)) {
+                // MMOItems 6.10+ rejects legacy 'hide-flags' during postLoad; map safely to 'hide-enchants'
+                if (k.equalsIgnoreCase("hide-flags")) {
+                    map.put("hide-enchants", detachValue(sec.get(k)));
+                    continue;
+                }
                 map.put(k, detachValue(sec.get(k)));
             }
             return map;

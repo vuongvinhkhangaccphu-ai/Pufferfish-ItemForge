@@ -1,0 +1,185 @@
+format: pufferfish-itemforge-pack/v1
+pack_name: snow_tempest-pack
+set_filter: SNOW_TEMPEST
+tiers:
+  LEGENDARY:
+    name: <gradient:#F59E0B:#FDE047>Huyền Thoại</gradient>
+    unidentification:
+      prefix: '&6'
+sets:
+  SNOW_TEMPEST:
+    name: <gradient:#F8FAFC:#7DD3FC>Bộ Tuyết Phong</gradient>
+    lore-tag:
+    - '&8&m------------------------'
+    - <gradient:#F8FAFC:#7DD3FC>Bộ Tuyết Phong</gradient> &7(4 món)
+    - '&7(2) &b+12% Sát thương kỹ năng & +4% Giảm sát thương'
+    - '&7(3) &b+10% Giảm hồi chiêu & +10 Phòng thủ'
+    - '&7(4) &b+28 Máu tối đa & +15% Chí mạng kỹ năng'
+    bonuses:
+      '2':
+        damage-reduction: 4.0
+        skill-damage: 12.0
+      '3':
+        cooldown-reduction: 10.0
+        defense: 10.0
+      '4':
+        max-health: 28.0
+        skill-critical-strike-chance: 15.0
+mythicmobs_skills:
+  blizzard-tempest.yml: |
+    BlizzardTempest:
+      Cooldown: <modifier.cooldown>
+      Skills:
+      - sound{s=entity.phantom.flap;v=1.0;p=0.6} @Self
+      - sound{s=block.powder_snow.break;v=1.2;p=0.8} @Self
+      - shield{amount=<modifier.shield>;duration=80} @Self
+      - particlering{particle=snowflake;radius=<modifier.radius>;points=40;amount=4;hS=0.2;vS=0.4} @Self
+      - particles{particle=snowflake;amount=48;hS=3.0;vS=2.4;speed=0.06} @Self
+      - particles{particle=cloud;amount=20;hS=2.5;vS=1.5;speed=0.04} @Self
+      - pull{velocity=4} @EIR{r=<modifier.radius>}
+      - damage{a=<modifier.damage>;ia=false} @EIR{r=<modifier.radius>}
+      - potion{type=SLOW;duration=<modifier.duration>;level=2} @EIR{r=<modifier.radius>}
+      - delay 20
+      - sound{s=block.powder_snow.break;v=1.0;p=1.0} @Self
+      - particlering{particle=snowflake;radius=<modifier.radius>;points=36;amount=4;hS=0.3;vS=0.6} @Self
+      - particles{particle=snowflake;amount=44;hS=3.0;vS=2.4;speed=0.07} @Self
+      - damage{a=<modifier.damage>;ia=false} @EIR{r=<modifier.radius>}
+      - potion{type=SLOW;duration=<modifier.duration>;level=2} @EIR{r=<modifier.radius>}
+      - delay 20
+      - sound{s=block.glass.break;v=1.0;p=1.1} @Self
+      - particlering{particle=snowflake;radius=<modifier.radius>;points=44;amount=5;hS=0.2;vS=0.5} @Self
+      - particles{particle=snowflake;amount=56;hS=3.2;vS=2.6;speed=0.08} @Self
+      - damage{a=<modifier.damage>;ia=false} @EIR{r=<modifier.radius>}
+      - potion{type=SLOW;duration=<modifier.duration>;level=3} @EIR{r=<modifier.radius>}
+mythiclib_skills:
+  blizzard-tempest.yml: |
+    BLIZZARD_TEMPEST:
+      mythicmobs-skill-id: BlizzardTempest
+      name: Bão Tuyết Cực Hàn
+      modifiers:
+      - damage
+      - radius
+      - duration
+      - shield
+      - cooldown
+      - mana
+      lore:
+      - '&7Triệu hồi cơn bão tuyết quét 3 đợt trong bán kính &b<modifier.radius>m&7,'
+      - '&7mỗi đợt gây &b<modifier.damage> &7sát thương, hút nhẹ và làm chậm kẻ địch'
+      - '&7trong &b<modifier.duration> &7tick, đồng thời tạo khiên tuyết &f+<modifier.shield>&7.'
+mmoitems:
+  ARMOR:
+    SNOW_TEMPEST_HELMET:
+      base:
+        material: LEATHER_HELMET
+        name: <bold><gradient:#F8FAFC:#7DD3FC>Nón Tuyết Phong</gradient></bold>
+        tier: LEGENDARY
+        set: SNOW_TEMPEST
+        required-level: 40
+        dye-color: 224 242 254
+        armor: 5.0
+        armor-toughness: 2.0
+        cooldown-reduction: 6.0
+        damage-reduction: 3.0
+        defense: 20.0
+        max-health: 26.0
+        skill-damage: 12.0
+        lore:
+        - '&7Dệt từ lông thú vùng cực và tinh thể tuyết nguyên chất.'
+        - '&8Giữ tâm trí tĩnh lặng giữa cơn bão tuyết dữ dội.'
+        gem-sockets:
+        - White
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 15
+        unbreakable: true
+        hide-enchants: true
+    SNOW_TEMPEST_CHESTPLATE:
+      base:
+        material: LEATHER_CHESTPLATE
+        name: <bold><gradient:#F8FAFC:#7DD3FC>Áo Giáp Tuyết Phong</gradient></bold>
+        tier: LEGENDARY
+        set: SNOW_TEMPEST
+        required-level: 40
+        dye-color: 224 242 254
+        armor: 9.0
+        armor-toughness: 4.0
+        damage-reduction: 5.0
+        defense: 26.0
+        knockback-resistance: 15.0
+        max-health: 34.0
+        lore:
+        - '&7Kết tinh từ tầng băng tuyết nghìn năm bất hoại.'
+        - '&8Lớp hàn khí bao bọc thân thể, hóa giải xung lực kẻ thù.'
+        gem-sockets:
+        - White
+        - Blue
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 15
+        unbreakable: true
+        hide-enchants: true
+    SNOW_TEMPEST_LEGGINGS:
+      base:
+        material: LEATHER_LEGGINGS
+        name: <bold><gradient:#F8FAFC:#7DD3FC>Quần Giáp Tuyết Phong</gradient></bold>
+        tier: LEGENDARY
+        set: SNOW_TEMPEST
+        required-level: 40
+        dye-color: 224 242 254
+        armor: 7.0
+        armor-toughness: 3.0
+        damage-reduction: 4.0
+        defense: 23.0
+        knockback-resistance: 10.0
+        max-health: 30.0
+        skill-damage: 8.0
+        lore:
+        - '&7Gia cố bằng vảy sương giá, vững bước giữa trời tuyết trắng.'
+        - '&8Dẫn truyền tuyết lực nuôi dưỡng kỹ năng bão tuyết.'
+        gem-sockets:
+        - White
+        - Green
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 15
+        unbreakable: true
+        hide-enchants: true
+  SWORD:
+    SNOW_TEMPEST_BLADE:
+      base:
+        material: DIAMOND_SWORD
+        name: <bold><gradient:#F8FAFC:#38BDF8>Tuyết Phong Kiếm</gradient></bold>
+        tier: LEGENDARY
+        set: SNOW_TEMPEST
+        required-level: 40
+        attack-damage:
+          base: 44.0
+          scale: 0.7
+          spread: 0.05
+          max-spread: 0.1
+        attack-speed: 1.65
+        cooldown-reduction: 5.0
+        critical-strike-chance: 20.0
+        critical-strike-power: 55.0
+        skill-damage: 22.0
+        lore:
+        - '&7Rèn từ lõi tuyết vĩnh cửu trên đỉnh Cực Hàn.'
+        - '&8Mỗi nhát chém gọi về gió tuyết rít gào.'
+        gem-sockets:
+        - White
+        - Blue
+        upgrade:
+          template: WEAPON_STANDARD
+          max: 15
+        ability:
+          ability1:
+            type: BLIZZARD_TEMPEST
+            mode: RIGHT_CLICK
+            cooldown: 10.0
+            damage: 26.0
+            duration: 60.0
+            radius: 7.0
+            shield: 12.0
+        unbreakable: true
+        hide-enchants: true

@@ -10,7 +10,7 @@ IRON_LONGSWORD:
     lore:
     - '&7Một thanh kiếm sắt tiêu chuẩn của lính gác.'
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 AZURE_BLADE:
   base:
     material: DIAMOND_SWORD
@@ -42,7 +42,7 @@ AZURE_BLADE:
         cooldown: 8.0
         mana: 18.0
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 SOLAR_GREATSWORD:
   base:
     material: NETHERITE_SWORD
@@ -82,7 +82,7 @@ SOLAR_GREATSWORD:
         cooldown: 10.0
         mana: 25.0
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
     disable-enchanting: false
 OVERPOWERED_TEST_BLADE:
   base:
@@ -97,7 +97,7 @@ OVERPOWERED_TEST_BLADE:
     lore:
     - '&7Món vũ khí cố tình quá mạnh để test Balance Matrix.'
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 STORMGLASS_SABER:
   base:
     material: DIAMOND_SWORD
@@ -133,7 +133,7 @@ STORMGLASS_SABER:
         damage: 22.0
         mana: 14.0
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 FROST_DRAGON_BLADE:
   base:
     material: DIAMOND_SWORD
@@ -169,7 +169,7 @@ FROST_DRAGON_BLADE:
         mana: 22.0
         radius: 6.0
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 SNOW_TEMPEST_BLADE:
   base:
     material: DIAMOND_SWORD
@@ -203,8 +203,7 @@ SNOW_TEMPEST_BLADE:
         cooldown: 10.0
         damage: 26.0
         duration: 60.0
-        mana: 28.0
         radius: 7.0
         shield: 12.0
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true

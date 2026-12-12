@@ -18,7 +18,7 @@ SOLAR_CHESTPLATE:
       template: ARMOR_STANDARD
       max: 15
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 FROST_ROBE:
   base:
     material: LEATHER_CHESTPLATE
@@ -36,7 +36,7 @@ FROST_ROBE:
     lore:
     - '&7Dệt từ tơ băng vĩnh cửu.'
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 FROST_DRAGON_CHESTPLATE:
   base:
     material: DIAMOND_CHESTPLATE
@@ -59,7 +59,7 @@ FROST_DRAGON_CHESTPLATE:
       template: ARMOR_STANDARD
       max: 12
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 FROST_DRAGON_LEGGINGS:
   base:
     material: DIAMOND_LEGGINGS
@@ -83,7 +83,7 @@ FROST_DRAGON_LEGGINGS:
       template: ARMOR_STANDARD
       max: 12
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 FROST_DRAGON_BOOTS:
   base:
     material: DIAMOND_BOOTS
@@ -107,7 +107,7 @@ FROST_DRAGON_BOOTS:
       template: ARMOR_STANDARD
       max: 12
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 FROST_DRAGON_HELMET:
   base:
     material: DIAMOND_HELMET
@@ -131,7 +131,7 @@ FROST_DRAGON_HELMET:
       template: ARMOR_STANDARD
       max: 12
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 SNOW_TEMPEST_HELMET:
   base:
     material: LEATHER_HELMET
@@ -146,7 +146,6 @@ SNOW_TEMPEST_HELMET:
     damage-reduction: 3.0
     defense: 20.0
     max-health: 26.0
-    max-mana: 25.0
     skill-damage: 12.0
     lore:
     - '&7Dệt từ lông thú vùng cực và tinh thể tuyết nguyên chất.'
@@ -157,7 +156,7 @@ SNOW_TEMPEST_HELMET:
       template: ARMOR_STANDARD
       max: 15
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 SNOW_TEMPEST_CHESTPLATE:
   base:
     material: LEATHER_CHESTPLATE
@@ -170,7 +169,6 @@ SNOW_TEMPEST_CHESTPLATE:
     armor-toughness: 4.0
     damage-reduction: 5.0
     defense: 26.0
-    health-regeneration: 1.5
     knockback-resistance: 15.0
     max-health: 34.0
     lore:
@@ -183,7 +181,7 @@ SNOW_TEMPEST_CHESTPLATE:
       template: ARMOR_STANDARD
       max: 15
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true
 SNOW_TEMPEST_LEGGINGS:
   base:
     material: LEATHER_LEGGINGS
@@ -197,7 +195,6 @@ SNOW_TEMPEST_LEGGINGS:
     damage-reduction: 4.0
     defense: 23.0
     knockback-resistance: 10.0
-    mana-regeneration: 3.0
     max-health: 30.0
     skill-damage: 8.0
     lore:
@@ -210,4 +207,4 @@ SNOW_TEMPEST_LEGGINGS:
       template: ARMOR_STANDARD
       max: 15
     unbreakable: true
-    hide-flags: true
+    hide-enchants: true

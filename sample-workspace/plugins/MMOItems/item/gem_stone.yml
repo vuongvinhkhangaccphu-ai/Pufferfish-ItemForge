@@ -8,4 +8,4 @@ RUBY_OF_FURY:
     critical-strike-chance: 5.0
     lore:
       - '&7Khảm vào lỗ ngọc &cĐỏ &7để gia tăng sức công phá.'
-    hide-flags: true
+    hide-enchants: true

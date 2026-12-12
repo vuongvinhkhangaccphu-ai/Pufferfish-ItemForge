@@ -15,7 +15,6 @@ lore-format:
   - '{max-health}'
   - '{defense}'
   - '{damage-reduction}'
-  - '{health-regeneration}'
   - '{knockback-resistance}'
   - '{movement-speed}'
   - '{max-mana}'

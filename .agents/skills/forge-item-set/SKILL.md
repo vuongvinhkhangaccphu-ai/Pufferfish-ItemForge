@@ -26,7 +26,9 @@ Thực hiện nghiêm ngặt 6 bước sau bằng bộ tool MCP `pufferfish-item
 Trước khi ghi bất kỳ món đồ nào, xác định rõ:
 - **Chủ đề & Hiển thị:** Tên Set, bảng màu MiniMessage `<bold><gradient:#HEX1:#HEX2>Tên</gradient></bold>` (**TUYỆT ĐỐI KHÔNG trộn `&l`/`&o` bên trong `<gradient>`** vì trên Paper 1.21+ sẽ hiện nguyên chữ `&l`), Material, Lore tiếng Việt ngắn gọn.
 - **Tạo Set / Tier mới trước:** Nếu bộ trang bị dùng tên Set mới (chưa có trong `sets` của `get_workspace_state`), **bắt buộc gọi `upsert_item_set`** để tạo định nghĩa bộ (kèm `lore_tag` tĩnh — **không dùng `{pieces}`** — và `bonuses` theo mốc 2/3/4 món) trước khi tạo item! Tương tự dùng `upsert_item_tier` nếu cần phẩm chất mới.
-- **Tương thích MC 1.21+ trong MythicMobs:** Dùng tên potion mới (`SLOWNESS` thay cho `SLOW`, `INSTANT_DAMAGE` thay cho `HARM`, `STRENGTH` thay cho `INCREASE_DAMAGE`).
+- **Tương thích MC 1.21+ & MMOItems 6.10+:**
+  - Trong MythicMobs: dùng tên potion mới (`SLOWNESS` thay cho `SLOW`, `INSTANT_DAMAGE` thay cho `HARM`, `STRENGTH` thay cho `INCREASE_DAMAGE`).
+  - Trong MMOItems 6.10+: **TUYỆT ĐỐI KHÔNG dùng `hide-flags`** (dùng `hide-enchants`) và **KHÔNG dùng `health-regeneration`** (cần MMOCore, nếu không sẽ lỗi `Could not find stat with ID` và làm rớt ability của item khi post-load!).
 - **Trường tùy chọn (Optional):** Chỉ bật `tier`, `set`, `required_level`, `required_class`, `soulbound_level`, `gem_sockets`, `upgrade` khi phù hợp với yêu cầu của người dùng. Nếu người dùng không yêu cầu hệ phái hay độ hiếm thì để `null` / `[]`.
 - **Ngân sách chỉ số:**
   - Vũ khí: chọn `attack-damage` × `attack-speed` sao cho `dps` và `power_score` nằm trong khoảng **±15%** so với mốc cùng Level/Tier.

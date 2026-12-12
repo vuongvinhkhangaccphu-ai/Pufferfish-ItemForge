@@ -43,12 +43,12 @@ SNOW_TEMPEST:
   lore-tag:
   - '&8&m------------------------'
   - <gradient:#F8FAFC:#7DD3FC>Bộ Tuyết Phong</gradient> &7(4 món)
-  - '&7(2) &b+12% Sát thương kỹ năng & +20 Năng lượng tối đa'
+  - '&7(2) &b+12% Sát thương kỹ năng & +4% Giảm sát thương'
   - '&7(3) &b+10% Giảm hồi chiêu & +10 Phòng thủ'
   - '&7(4) &b+28 Máu tối đa & +15% Chí mạng kỹ năng'
   bonuses:
     '2':
-      max-mana: 20.0
+      damage-reduction: 4.0
       skill-damage: 12.0
     '3':
       cooldown-reduction: 10.0

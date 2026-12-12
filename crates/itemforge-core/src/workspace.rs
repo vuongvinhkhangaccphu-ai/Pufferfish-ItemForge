@@ -18,6 +18,7 @@ const KNOWN_EXPLICIT_BASE_KEYS: &[&str] = &[
     "dye-color",
     "unbreakable",
     "hide-flags",
+    "hide-enchants",
     "required-level",
     "required-class",
     "soulbound-level",
@@ -173,7 +174,7 @@ pub fn parse_item_entry(
     let item_model = get_str("item-model");
     let dye_color = get_str("dye-color");
     let unbreakable = get_bool("unbreakable");
-    let hide_flags = get_bool("hide-flags");
+    let hide_flags = get_bool("hide-enchants") || get_bool("hide-flags");
     let required_level = get_i64("required-level").map(|n| n as i32);
     let required_class = get_str_list("required-class");
     let soulbound_level = get_i64("soulbound-level").map(|n| n as i32);
@@ -594,7 +595,7 @@ pub fn item_to_yaml_mapping(item: &ItemDocument, existing_entry: Option<&YamlVal
         base.insert(YamlValue::String("unbreakable".into()), YamlValue::Bool(true));
     }
     if item.hide_flags {
-        base.insert(YamlValue::String("hide-flags".into()), YamlValue::Bool(true));
+        base.insert(YamlValue::String("hide-enchants".into()), YamlValue::Bool(true));
     }
 
     // Round-trip preserve extra/custom stats
