@@ -6,6 +6,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -20,8 +21,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public final class ItemForgeSyncPlugin extends JavaPlugin implements TabCompleter {
 
@@ -181,8 +184,37 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
         return null;
     }
 
-    private ImportStats applyPack(File packFile) throws IOException {
-        YamlConfiguration pack = YamlConfiguration.loadConfiguration(packFile);
+    private static final char SAFE_SEP = '\u001F';
+
+    private YamlConfiguration loadSafeYaml(File file) throws IOException, InvalidConfigurationException {
+        YamlConfiguration cfg = new YamlConfiguration();
+        cfg.options().pathSeparator(SAFE_SEP);
+        if (file.exists()) {
+            cfg.load(file);
+        }
+        return cfg;
+    }
+
+    private Object detachValue(Object val) {
+        if (val instanceof ConfigurationSection sec) {
+            Map<String, Object> map = new LinkedHashMap<>();
+            for (String k : sec.getKeys(false)) {
+                map.put(k, detachValue(sec.get(k)));
+            }
+            return map;
+        }
+        if (val instanceof List<?> list) {
+            List<Object> out = new ArrayList<>(list.size());
+            for (Object elem : list) {
+                out.add(detachValue(elem));
+            }
+            return out;
+        }
+        return val;
+    }
+
+    private ImportStats applyPack(File packFile) throws IOException, InvalidConfigurationException {
+        YamlConfiguration pack = loadSafeYaml(packFile);
         String packName = pack.getString("pack_name", packFile.getName());
 
         File pluginsDir = getDataFolder().getParentFile();
@@ -251,15 +283,16 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
         return stats;
     }
 
-    private int mergeSectionIntoYaml(File target, ConfigurationSection incoming, File backupDir, String relPath) throws IOException {
+    private int mergeSectionIntoYaml(File target, ConfigurationSection incoming, File backupDir, String relPath)
+            throws IOException, InvalidConfigurationException {
         backupIfExists(target, backupDir, relPath);
         if (target.getParentFile() != null) {
             target.getParentFile().mkdirs();
         }
-        YamlConfiguration existing = target.exists() ? YamlConfiguration.loadConfiguration(target) : new YamlConfiguration();
+        YamlConfiguration existing = loadSafeYaml(target);
         int count = 0;
         for (String key : incoming.getKeys(false)) {
-            existing.set(key, incoming.get(key));
+            existing.set(key, detachValue(incoming.get(key)));
             count++;
         }
         existing.save(target);
