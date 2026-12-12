@@ -16,6 +16,23 @@ struct Args {
     /// Local Desktop App IPC bridge address (host:port)
     #[arg(long, env = "ITEMFORGE_BRIDGE", default_value = "127.0.0.1:47821")]
     bridge: String,
+
+    /// Optional shared active-workspace state file written by Desktop App
+    #[arg(long, env = "ITEMFORGE_STATE_FILE")]
+    state_file: Option<PathBuf>,
+}
+
+fn default_state_file() -> PathBuf {
+    if let Ok(exe) = std::env::current_exe() {
+        // target/release/itemforge-mcp -> repo root
+        if let Some(root) = exe.parent().and_then(|p| p.parent()).and_then(|p| p.parent()) {
+            let candidate = root.join(".itemforge-active-workspace.json");
+            if root.exists() {
+                return candidate;
+            }
+        }
+    }
+    PathBuf::from(".itemforge-active-workspace.json")
 }
 
 fn main() -> anyhow::Result<()> {
@@ -29,10 +46,12 @@ fn main() -> anyhow::Result<()> {
         }
     });
 
+    let state_file = args.state_file.unwrap_or_else(default_state_file);
     eprintln!(
-        "[mcp] PufferFish ItemForge MCP Server ready (workspace={}, bridge={})",
+        "[mcp] PufferFish ItemForge MCP Server ready (workspace={}, bridge={}, state={})",
         workspace_path.display(),
-        args.bridge
+        args.bridge,
+        state_file.display()
     );
 
     let stdin = io::stdin();
@@ -93,7 +112,7 @@ fn main() -> anyhow::Result<()> {
             "tools/call" => {
                 let name = params.get("name").and_then(|n| n.as_str()).unwrap_or("");
                 let tool_args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
-                let (is_error, payload) = handle_tool_call(name, &tool_args, &workspace_path, &args.bridge);
+                let (is_error, payload) = handle_tool_call(name, &tool_args, &workspace_path, &args.bridge, &state_file);
                 json!({
                     "jsonrpc": "2.0",
                     "id": id,
@@ -222,6 +241,43 @@ fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "upsert_item_set",
+            "description": "Creates or updates an Item Set (with piece count bonuses & lore-tag) in MMOItems/item-sets.yml so items can reference it cleanly.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "set": { "type": "object", "description": "ItemSet JSON: { id, name, lore_tag: [...], bonuses: { \"2\": { \"skill-damage\": 15 } } }" }
+                },
+                "required": ["set"]
+            }
+        },
+        {
+            "name": "upsert_item_tier",
+            "description": "Creates or updates an Item Tier in MMOItems/item-tiers.yml.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "tier": { "type": "object", "description": "ItemTier JSON: { id, name, prefix }" }
+                },
+                "required": ["tier"]
+            }
+        },
+        {
+            "name": "export_pack",
+            "description": "Exports selected items and skills (or a Set) into a single 1-file .ifpack.yml bundle for the ItemForgeSync Minecraft plugin.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "pack_name": { "type": "string" },
+                    "set_filter": { "type": "string" },
+                    "item_keys": { "type": "array", "items": { "type": "string" } },
+                    "mythiclib_skill_ids": { "type": "array", "items": { "type": "string" } },
+                    "out_path": { "type": "string" }
+                },
+                "required": ["pack_name"]
+            }
+        },
+        {
             "name": "focus_item_in_ui",
             "description": "Notifies the running PufferFish ItemForge Desktop App to reload workspace and focus a specific item or skill in the live Minecraft Tooltip Preview.",
             "inputSchema": {
@@ -236,11 +292,12 @@ fn tool_definitions() -> Value {
     ])
 }
 
-fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str) -> (bool, Value) {
+fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str, state_file: &Path) -> (bool, Value) {
     let ws_path = args
         .get("workspace")
         .and_then(|v| v.as_str())
-        .map(PathBuf::from)
+        .map(normalize_cross_os_path)
+        .or_else(|| read_active_workspace_state(state_file))
         .unwrap_or_else(|| default_ws.to_path_buf());
 
     let ws = match load_workspace(&ws_path, None) {
@@ -498,6 +555,70 @@ fn handle_tool_call(name: &str, args: &Value, default_ws: &Path, bridge: &str) -
                     "issues": issues
                 }),
             )
+        }
+        "upsert_item_set" => {
+            let Some(set_val) = args.get("set") else {
+                return (true, json!({ "error": "Missing 'set' argument" }));
+            };
+            let set: ItemSet = match serde_json::from_value(set_val.clone()) {
+                Ok(s) => s,
+                Err(e) => return (true, json!({ "error": format!("Invalid ItemSet schema: {}", e) })),
+            };
+            match upsert_item_set(&ws_path, &set) {
+                Ok(file) => {
+                    let _ = notify_bridge(bridge, &ws_path, &json!({ "event": "reload_workspace" }));
+                    (false, json!({ "saved": true, "set_id": set.id, "file": file }))
+                }
+                Err(e) => (true, json!({ "error": format!("Failed to save ItemSet: {}", e) })),
+            }
+        }
+        "upsert_item_tier" => {
+            let Some(tier_val) = args.get("tier") else {
+                return (true, json!({ "error": "Missing 'tier' argument" }));
+            };
+            let tier: ItemTier = match serde_json::from_value(tier_val.clone()) {
+                Ok(t) => t,
+                Err(e) => return (true, json!({ "error": format!("Invalid ItemTier schema: {}", e) })),
+            };
+            match upsert_item_tier(&ws_path, &tier) {
+                Ok(file) => {
+                    let _ = notify_bridge(bridge, &ws_path, &json!({ "event": "reload_workspace" }));
+                    (false, json!({ "saved": true, "tier_id": tier.id, "file": file }))
+                }
+                Err(e) => (true, json!({ "error": format!("Failed to save ItemTier: {}", e) })),
+            }
+        }
+        "export_pack" => {
+            let pack_name = args
+                .get("pack_name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("itemforge-pack")
+                .to_string();
+            let filter = PackExportFilter {
+                pack_name: pack_name.clone(),
+                item_keys: args
+                    .get("item_keys")
+                    .and_then(|v| serde_json::from_value(v.clone()).ok()),
+                mythiclib_skill_ids: args
+                    .get("mythiclib_skill_ids")
+                    .and_then(|v| serde_json::from_value(v.clone()).ok()),
+                mythicmobs_skill_ids: None,
+                set_filter: args.get("set_filter").and_then(|v| v.as_str()).map(String::from),
+            };
+            let out_path = args
+                .get("out_path")
+                .and_then(|v| v.as_str())
+                .map(normalize_cross_os_path)
+                .unwrap_or_else(|| {
+                    ws_path
+                        .join("ItemForgeSync")
+                        .join("import")
+                        .join(format!("{}.ifpack.yml", pack_name.to_lowercase().replace(' ', "-")))
+                });
+            match export_pack_selective(&ws, &filter, &out_path) {
+                Ok(rep) => (false, serde_json::to_value(rep).unwrap_or(Value::Null)),
+                Err(e) => (true, json!({ "error": format!("Failed to export pack: {}", e) })),
+            }
         }
         "focus_item_in_ui" => {
             let payload = json!({

@@ -125,6 +125,12 @@ pub struct ItemDocument {
     #[serde(default)]
     pub numeric_stats: IndexMap<String, NumericStat>,
     #[serde(default)]
+    pub elements: IndexMap<String, IndexMap<String, f64>>,
+    #[serde(default)]
+    pub enchants: IndexMap<String, i32>,
+    #[serde(default)]
+    pub perm_effects: IndexMap<String, i32>,
+    #[serde(default)]
     pub abilities: Vec<ItemAbility>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crafting: Option<CraftingRecipe>,
@@ -150,6 +156,8 @@ pub struct ItemSet {
     pub name: String,
     #[serde(default)]
     pub lore_tag: Vec<String>,
+    #[serde(default)]
+    pub bonuses: IndexMap<String, IndexMap<String, f64>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

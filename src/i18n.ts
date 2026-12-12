@@ -4,6 +4,7 @@ export const dict = {
   vi: {
     appTitle: "PufferFish ItemForge",
     modeItems: "Item Studio",
+    modeSets: "Set & Tier",
     modeSkills: "Skill Studio",
     modeBalance: "Cân bằng",
     modeSettings: "Cài đặt & Schema",
@@ -63,6 +64,7 @@ export const dict = {
   en: {
     appTitle: "PufferFish ItemForge",
     modeItems: "Item Studio",
+    modeSets: "Set & Tier",
     modeSkills: "Skill Studio",
     modeBalance: "Balance",
     modeSettings: "Settings & Schema",

@@ -1,0 +1,12 @@
+name: Hơi Thở Băng Long
+mythicmobs-skill-id: FrostDragonBreath
+modifiers:
+- damage
+- radius
+- duration
+- cooldown
+- mana
+lore:
+- '&7Phóng luồng hàn khí Băng Long theo hình nón phía trước,'
+- '&7gây &b<modifier.damage> &7sát thương trong tầm &b<modifier.radius>m'
+- '&7và làm chậm kẻ địch trong &b<modifier.duration> &7tick.'

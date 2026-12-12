@@ -196,6 +196,24 @@ pub fn export_pack_selective(
                     YamlValue::Sequence(st.lore_tag.iter().cloned().map(YamlValue::String).collect()),
                 );
             }
+            if !st.bonuses.is_empty() {
+                let mut bm = Mapping::new();
+                for (pieces, bstats) in &st.bonuses {
+                    let mut inner = Mapping::new();
+                    for (sk, sv) in bstats {
+                        inner.insert(
+                            YamlValue::String(sk.clone()),
+                            serde_yaml::to_value(sv).unwrap_or(YamlValue::Null),
+                        );
+                    }
+                    if !inner.is_empty() {
+                        bm.insert(YamlValue::String(pieces.clone()), YamlValue::Mapping(inner));
+                    }
+                }
+                if !bm.is_empty() {
+                    sm.insert(YamlValue::String("bonuses".into()), YamlValue::Mapping(bm));
+                }
+            }
             sets_map.insert(YamlValue::String(st.id.clone()), YamlValue::Mapping(sm));
         }
     }

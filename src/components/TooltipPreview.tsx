@@ -1,5 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { Eye, Sun, Moon, Type, Code, Gauge, Shield, Flame } from "lucide-react";
+import {
+  Eye,
+  Sun,
+  Moon,
+  Type,
+  Code,
+  Gauge,
+  Shield,
+  Flame,
+  Copy,
+  Check,
+  Sword,
+  Gem,
+  Wand2,
+  Shirt,
+  Sparkles,
+  Terminal,
+} from "lucide-react";
 import {
   ItemBalanceMetrics,
   ItemDocument,
@@ -16,6 +33,54 @@ interface TooltipPreviewProps {
   metrics: ItemBalanceMetrics | null;
   tierAvgDps: number | null;
 }
+
+function parseDyeRgb(dye?: string | null): string | null {
+  if (!dye) return null;
+  const parts = dye.trim().split(/[\s,]+/).map(Number);
+  if (parts.length >= 3 && parts.slice(0, 3).every((n) => !Number.isNaN(n))) {
+    const [r, g, b] = parts.map((n) => Math.max(0, Math.min(255, Math.round(n))));
+    return `rgb(${r}, ${g}, ${b})`;
+  }
+  return null;
+}
+
+function materialColor(material: string, dyeRgb: string | null): string {
+  if (dyeRgb) return dyeRgb;
+  const m = material.toUpperCase();
+  if (m.includes("NETHERITE")) return "#7C6F82";
+  if (m.includes("DIAMOND")) return "#38BDF8";
+  if (m.includes("GOLD") || m.includes("BLAZE")) return "#F59E0B";
+  if (m.includes("EMERALD")) return "#10B981";
+  if (m.includes("IRON") || m.includes("CHAINMAIL")) return "#CBD5E1";
+  if (m.includes("AMETHYST")) return "#C084FC";
+  if (m.includes("LEATHER")) return "#B45309";
+  return "#E2E8F0";
+}
+
+const MaterialGlyph: React.FC<{ itemType: string; material: string; color: string }> = ({
+  itemType,
+  material,
+  color,
+}) => {
+  const m = material.toUpperCase();
+  const tp = itemType.toUpperCase();
+  if (tp === "GEM_STONE" || m.includes("EMERALD") || m.includes("DIAMOND") && !m.includes("_")) {
+    return <Gem className="w-6 h-6" style={{ color }} />;
+  }
+  if (tp === "ARMOR" || m.includes("CHESTPLATE") || m.includes("HELMET") || m.includes("LEGGINGS") || m.includes("BOOTS")) {
+    return <Shirt className="w-6 h-6" style={{ color }} />;
+  }
+  if (tp === "SHIELD" || m === "SHIELD") {
+    return <Shield className="w-6 h-6" style={{ color }} />;
+  }
+  if (tp === "STAFF" || tp === "WAND" || m.includes("ROD") || m.includes("STICK")) {
+    return <Wand2 className="w-6 h-6" style={{ color }} />;
+  }
+  if (tp === "SWORD" || tp === "AXE" || tp === "DAGGER" || m.includes("SWORD") || m.includes("AXE")) {
+    return <Sword className="w-6 h-6" style={{ color }} />;
+  }
+  return <Sparkles className="w-6 h-6" style={{ color }} />;
+};
 
 const RenderSpans: React.FC<{ line: TooltipLine }> = ({ line }) => {
   if (!line.spans.length) {
@@ -53,6 +118,7 @@ export const TooltipPreview: React.FC<TooltipPreviewProps> = ({
   const [showRaw, setShowRaw] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipRenderResult | null>(null);
   const [textureUri, setTextureUri] = useState<string | null>(null);
+  const [copiedCmd, setCopiedCmd] = useState(false);
 
   useEffect(() => {
     if (!item) {
@@ -77,6 +143,9 @@ export const TooltipPreview: React.FC<TooltipPreviewProps> = ({
       cancelled = true;
     };
   }, [item, showRaw]);
+
+  const dyeRgb = parseDyeRgb(item?.dye_color);
+  const giveCmd = item ? `/mi give ${item.item_type} ${item.id}` : "";
 
   return (
     <aside className="w-[340px] shrink-0 bg-[#111827] border-l border-[#1E293B] flex flex-col min-h-0">
@@ -118,7 +187,7 @@ export const TooltipPreview: React.FC<TooltipPreviewProps> = ({
 
       {/* Live Preview Stage */}
       <div
-        className={`flex-1 overflow-y-auto p-4 flex flex-col gap-4 ${
+        className={`flex-1 overflow-y-auto p-4 flex flex-col gap-3.5 ${
           darkBackdrop
             ? "bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] bg-[#0B0F17]"
             : "bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] bg-slate-200"
@@ -126,9 +195,14 @@ export const TooltipPreview: React.FC<TooltipPreviewProps> = ({
       >
         {item ? (
           <>
-            {/* Inventory Slot + Texture Preview */}
+            {/* Inventory Slot + Texture / Dye Preview */}
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded bg-[#8B8B8B]/30 border-2 border-[#373737] shadow-inner flex items-center justify-center shrink-0 overflow-hidden">
+              <div
+                className="w-12 h-12 rounded border-2 border-[#373737] shadow-inner flex items-center justify-center shrink-0 overflow-hidden relative"
+                style={{
+                  backgroundColor: dyeRgb ? `${dyeRgb.replace("rgb", "rgba").replace(")", ", 0.2)")}` : "rgba(139,139,139,0.28)",
+                }}
+              >
                 {textureUri ? (
                   <img
                     src={textureUri}
@@ -136,12 +210,21 @@ export const TooltipPreview: React.FC<TooltipPreviewProps> = ({
                     className="w-10 h-10 object-contain [image-rendering:pixelated]"
                   />
                 ) : (
-                  <span className="font-mono text-[9px] text-center px-1 text-amber-300 leading-tight">
-                    {item.material.split("_")[0]}
-                  </span>
+                  <MaterialGlyph
+                    itemType={item.item_type}
+                    material={item.material}
+                    color={materialColor(item.material, dyeRgb)}
+                  />
+                )}
+                {dyeRgb && (
+                  <span
+                    title={`Dye: ${item.dye_color}`}
+                    className="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-black/60"
+                    style={{ backgroundColor: dyeRgb }}
+                  />
                 )}
               </div>
-              <div className={`min-w-0 ${darkBackdrop ? "text-slate-300" : "text-slate-800"}`}>
+              <div className={`min-w-0 flex-1 ${darkBackdrop ? "text-slate-300" : "text-slate-800"}`}>
                 <div className="font-mono text-xs font-semibold truncate">{item.id}</div>
                 <div className="text-[11px] opacity-75 font-mono truncate">
                   {item.material}
@@ -172,6 +255,26 @@ export const TooltipPreview: React.FC<TooltipPreviewProps> = ({
                 <div className="text-slate-400 text-xs">Loading preview...</div>
               )}
             </div>
+
+            {/* 1-Click Copy In-Game Command */}
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(giveCmd);
+                setCopiedCmd(true);
+                setTimeout(() => setCopiedCmd(false), 1600);
+              }}
+              className="w-full px-2.5 py-1.5 rounded bg-[#151C2C] hover:bg-[#1E293B] border border-[#1E293B] flex items-center justify-between gap-2 text-[11px] font-mono text-slate-300 transition"
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <Terminal className="w-3 h-3 text-[#F59E0B] shrink-0" />
+                <span className="truncate">{giveCmd}</span>
+              </span>
+              {copiedCmd ? (
+                <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              )}
+            </button>
           </>
         ) : (
           <div className="text-center text-xs text-slate-500 my-auto">

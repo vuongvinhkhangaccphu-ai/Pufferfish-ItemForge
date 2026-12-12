@@ -47,6 +47,9 @@ export interface ItemDocument {
   gem_sockets: string[];
   upgrade?: UpgradeConfig | null;
   numeric_stats: Record<string, NumericStat>;
+  elements: Record<string, Record<string, number>>;
+  enchants: Record<string, number>;
+  perm_effects: Record<string, number>;
   abilities: ItemAbility[];
   crafting?: CraftingRecipe | null;
   extra_stats: Record<string, unknown>;
@@ -63,6 +66,7 @@ export interface ItemSet {
   id: string;
   name: string;
   lore_tag: string[];
+  bonuses: Record<string, Record<string, number>>;
 }
 
 export interface UpgradeTemplate {
@@ -265,5 +269,5 @@ export interface JarExtractReport {
   extracted_conditions: string[];
 }
 
-export type AppMode = "items" | "skills" | "balance" | "settings";
+export type AppMode = "items" | "sets" | "skills" | "balance" | "settings";
 export type Lang = "vi" | "en";

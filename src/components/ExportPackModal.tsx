@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { X, PackageCheck, Layers, Sparkles, Search, CheckSquare, Square } from "lucide-react";
+import { X, PackageCheck, Layers, Sparkles, Search, CheckSquare, Square, FolderOutput } from "lucide-react";
 import { Lang, WorkspaceData } from "../types";
-import { exportPack } from "../api/tauriBridge";
+import { exportPack, pickFolderDialog, pickSavePackDialog } from "../api/tauriBridge";
 
 interface ExportPackModalProps {
   lang: Lang;
@@ -23,6 +23,14 @@ export const ExportPackModal: React.FC<ExportPackModalProps> = ({
   );
   const [itemQuery, setItemQuery] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [customOutDir, setCustomOutDir] = useState<string>(() => {
+    try {
+      return localStorage.getItem("itemforge_last_export_dir") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [customOutFile, setCustomOutFile] = useState<string | null>(null);
 
   // Pre-select items matching initialSetFilter (or none if user wants to pick manually)
   const [selectedItems, setSelectedItems] = useState<Set<string>>(() => {
@@ -128,15 +136,28 @@ export const ExportPackModal: React.FC<ExportPackModalProps> = ({
     setSelectedStandaloneMm(new Set());
   };
 
+  const resolvedTargetPath = () => {
+    if (customOutFile) return customOutFile;
+    const slug = (packName.trim() || "custom-pack").toLowerCase().replace(/\s+/g, "-");
+    if (customOutDir) {
+      const sep = customOutDir.includes("\\") ? "\\" : "/";
+      return `${customOutDir.replace(/[\\/]+$/, "")}${sep}${slug}.ifpack.yml`;
+    }
+    return null;
+  };
+
   const handleExport = async () => {
     setExporting(true);
     try {
-      const rep = await exportPack({
-        pack_name: packName.trim() || "custom-pack",
-        item_keys: Array.from(selectedItems),
-        mythiclib_skill_ids: Array.from(selectedSkills),
-        mythicmobs_skill_ids: Array.from(selectedStandaloneMm),
-      });
+      const rep = await exportPack(
+        {
+          pack_name: packName.trim() || "custom-pack",
+          item_keys: Array.from(selectedItems),
+          mythiclib_skill_ids: Array.from(selectedSkills),
+          mythicmobs_skill_ids: Array.from(selectedStandaloneMm),
+        },
+        resolvedTargetPath()
+      );
       onExported(
         lang === "vi"
           ? `Đã xuất ${rep.item_count} item + ${rep.mythiclib_skill_count} MythicLib skill + ${rep.mythicmobs_skill_count} MythicMobs skill → ${rep.out_path}`
@@ -362,14 +383,48 @@ export const ExportPackModal: React.FC<ExportPackModalProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-4 py-3 border-t border-[#1E293B] bg-[#151C2C] flex items-center justify-between gap-2">
-          <span className="text-[11px] text-slate-400">
-            {lang === "vi"
-              ? `Đích xuất: plugins/ItemForgeSync/import/${(packName || "custom-pack").toLowerCase().replace(/\s+/g, "-")}.ifpack.yml`
-              : `Output: plugins/ItemForgeSync/import/${(packName || "custom-pack").toLowerCase().replace(/\s+/g, "-")}.ifpack.yml`}
-          </span>
-          <div className="flex items-center gap-2">
+        {/* Footer with Save As / Remember Server Import Dir */}
+        <div className="px-4 py-3 border-t border-[#1E293B] bg-[#151C2C] space-y-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[11px] font-mono text-slate-400 truncate max-w-[460px]">
+              {resolvedTargetPath() ||
+                `plugins/ItemForgeSync/import/${(packName || "custom-pack")
+                  .toLowerCase()
+                  .replace(/\s+/g, "-")}.ifpack.yml`}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={async () => {
+                  const dir = await pickFolderDialog("Chọn thư mục ItemForgeSync/import/ của server");
+                  if (dir) {
+                    setCustomOutDir(dir);
+                    setCustomOutFile(null);
+                    try {
+                      localStorage.setItem("itemforge_last_export_dir", dir);
+                    } catch {
+                      // ignore
+                    }
+                  }
+                }}
+                className="flex items-center gap-1 px-2 py-1 rounded bg-[#0B0F17] hover:bg-[#1E293B] border border-[#1E293B] text-[11px] text-slate-300"
+              >
+                <FolderOutput className="w-3 h-3 text-[#F59E0B]" />
+                {lang === "vi" ? "Chọn thư mục đích" : "Target Folder"}
+              </button>
+              <button
+                onClick={async () => {
+                  const slug = (packName.trim() || "custom-pack").toLowerCase().replace(/\s+/g, "-");
+                  const p = await pickSavePackDialog(`${slug}.ifpack.yml`);
+                  if (p) setCustomOutFile(p);
+                }}
+                className="px-2 py-1 rounded bg-[#0B0F17] hover:bg-[#1E293B] border border-[#1E293B] text-[11px] text-slate-300"
+              >
+                Save As...
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
             <button
               onClick={onClose}
               className="px-3 py-1.5 rounded bg-[#0B0F17] hover:bg-[#1E293B] border border-[#1E293B] text-xs text-slate-300"

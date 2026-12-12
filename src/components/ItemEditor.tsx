@@ -91,6 +91,13 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
   const [yamlError, setYamlError] = useState<string | null>(null);
   const [newStatKey, setNewStatKey] = useState("attack-damage");
   const [stationName, setStationName] = useState("blacksmith");
+  const [newElemName, setNewElemName] = useState("fire");
+  const [newElemType, setNewElemType] = useState("damage");
+  const [newElemVal, setNewElemVal] = useState(15);
+  const [newEnchantKey, setNewEnchantKey] = useState("sharpness");
+  const [newEnchantLvl, setNewEnchantLvl] = useState(5);
+  const [newEffectKey, setNewEffectKey] = useState("SPEED");
+  const [newEffectLvl, setNewEffectLvl] = useState(1);
 
   useEffect(() => {
     if (!item) {
@@ -634,6 +641,248 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Elements (Nguyên tố) */}
+                <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2.5">
+                  <OptionToggle
+                    label={lang === "vi" ? "Nguyên tố (Elements: Fire / Ice / Thunder...)" : "Elements"}
+                    enabled={Object.keys(item.elements || {}).length > 0}
+                    onToggle={(on) =>
+                      update({
+                        elements: on ? { fire: { damage: 15 } } : {},
+                      })
+                    }
+                  />
+                  {Object.keys(item.elements || {}).length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <select
+                          value={newElemName}
+                          onChange={(e) => setNewElemName(e.target.value)}
+                          className="px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-200"
+                        >
+                          {["fire", "ice", "water", "thunder", "earth", "wind", "darkness", "light"].map(
+                            (el) => (
+                              <option key={el} value={el}>
+                                {el}
+                              </option>
+                            )
+                          )}
+                        </select>
+                        <select
+                          value={newElemType}
+                          onChange={(e) => setNewElemType(e.target.value)}
+                          className="px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-200"
+                        >
+                          <option value="damage">damage</option>
+                          <option value="damage-percent">damage-percent</option>
+                          <option value="defense">defense</option>
+                          <option value="defense-percent">defense-percent</option>
+                        </select>
+                        <input
+                          type="number"
+                          value={newElemVal}
+                          onChange={(e) => setNewElemVal(Number(e.target.value) || 0)}
+                          className="w-20 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                        />
+                        <button
+                          onClick={() => {
+                            const next = { ...(item.elements || {}) };
+                            next[newElemName] = {
+                              ...(next[newElemName] || {}),
+                              [newElemType]: newElemVal,
+                            };
+                            update({ elements: next });
+                          }}
+                          className="px-2.5 py-1 rounded bg-[#F59E0B] text-slate-950 font-semibold text-xs"
+                        >
+                          + Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.entries(item.elements || {}).flatMap(([el, m]) =>
+                          Object.entries(m).map(([st, v]) => (
+                            <span
+                              key={`${el}:${st}`}
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-[11px] text-amber-300"
+                            >
+                              {el}.{st}: +{v}
+                              <button
+                                onClick={() => {
+                                  const next = { ...(item.elements || {}) };
+                                  const sub = { ...(next[el] || {}) };
+                                  delete sub[st];
+                                  if (Object.keys(sub).length === 0) delete next[el];
+                                  else next[el] = sub;
+                                  update({ elements: next });
+                                }}
+                                className="text-slate-500 hover:text-rose-400"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Vanilla Enchants & Perm Effects */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Phù phép (Enchantments)" : "Enchantments"}
+                      enabled={Object.keys(item.enchants || {}).length > 0}
+                      onToggle={(on) => update({ enchants: on ? { sharpness: 5 } : {} })}
+                    />
+                    {Object.keys(item.enchants || {}).length > 0 && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex gap-1.5">
+                          <select
+                            value={newEnchantKey}
+                            onChange={(e) => setNewEnchantKey(e.target.value)}
+                            className="flex-1 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-200"
+                          >
+                            {[
+                              "sharpness",
+                              "smite",
+                              "bane_of_arthropods",
+                              "fire_aspect",
+                              "looting",
+                              "sweeping_edge",
+                              "unbreaking",
+                              "mending",
+                              "protection",
+                              "feather_falling",
+                              "thorns",
+                              "power",
+                              "infinity",
+                              "efficiency",
+                              "fortune",
+                            ].map((e) => (
+                              <option key={e} value={e}>
+                                {e}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="number"
+                            value={newEnchantLvl}
+                            onChange={(e) => setNewEnchantLvl(Number(e.target.value) || 1)}
+                            className="w-14 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                          />
+                          <button
+                            onClick={() =>
+                              update({
+                                enchants: { ...(item.enchants || {}), [newEnchantKey]: newEnchantLvl },
+                              })
+                            }
+                            className="px-2 py-1 rounded bg-[#1E293B] hover:bg-slate-700 text-xs text-slate-200"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(item.enchants || {}).map(([ek, lvl]) => (
+                            <span
+                              key={ek}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-[11px] text-blue-300"
+                            >
+                              {ek} {lvl}
+                              <button
+                                onClick={() => {
+                                  const next = { ...(item.enchants || {}) };
+                                  delete next[ek];
+                                  update({ enchants: next });
+                                }}
+                                className="text-slate-500 hover:text-rose-400"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
+                    <OptionToggle
+                      label={lang === "vi" ? "Hiệu ứng nội tại (Perm Effects)" : "Perm Potion Effects"}
+                      enabled={Object.keys(item.perm_effects || {}).length > 0}
+                      onToggle={(on) => update({ perm_effects: on ? { SPEED: 1 } : {} })}
+                    />
+                    {Object.keys(item.perm_effects || {}).length > 0 && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex gap-1.5">
+                          <select
+                            value={newEffectKey}
+                            onChange={(e) => setNewEffectKey(e.target.value)}
+                            className="flex-1 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-200"
+                          >
+                            {[
+                              "SPEED",
+                              "HASTE",
+                              "STRENGTH",
+                              "JUMP_BOOST",
+                              "REGENERATION",
+                              "RESISTANCE",
+                              "FIRE_RESISTANCE",
+                              "WATER_BREATHING",
+                              "NIGHT_VISION",
+                              "HEALTH_BOOST",
+                              "ABSORPTION",
+                            ].map((ef) => (
+                              <option key={ef} value={ef}>
+                                {ef}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="number"
+                            value={newEffectLvl}
+                            onChange={(e) => setNewEffectLvl(Number(e.target.value) || 1)}
+                            className="w-14 px-2 py-1 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                          />
+                          <button
+                            onClick={() =>
+                              update({
+                                perm_effects: {
+                                  ...(item.perm_effects || {}),
+                                  [newEffectKey]: newEffectLvl,
+                                },
+                              })
+                            }
+                            className="px-2 py-1 rounded bg-[#1E293B] hover:bg-slate-700 text-xs text-slate-200"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(item.perm_effects || {}).map(([pk, lvl]) => (
+                            <span
+                              key={pk}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-[11px] text-purple-300"
+                            >
+                              {pk} {lvl}
+                              <button
+                                onClick={() => {
+                                  const next = { ...(item.perm_effects || {}) };
+                                  delete next[pk];
+                                  update({ perm_effects: next });
+                                }}
+                                className="text-slate-500 hover:text-rose-400"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

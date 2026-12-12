@@ -1,9 +1,9 @@
-name: 'Frost Nova'
+name: Frost Nova
 mythicmobs-skill-id: FrostNova
 modifiers:
-  - damage
-  - radius
-  - cooldown
-  - mana
+- damage
+- radius
+- cooldown
+- mana
 lore:
-  - '&7Tỏa sóng băng đóng băng kẻ địch trong &b<modifier.radius>m&7.'
+- '&7Tỏa sóng băng đóng băng kẻ địch trong &b<modifier.radius>m&7.'

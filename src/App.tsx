@@ -24,6 +24,7 @@ import { BalanceMatrix } from "./components/BalanceMatrix";
 import { SettingsSchema } from "./components/SettingsSchema";
 import { DiagnosticsBar } from "./components/DiagnosticsBar";
 import { ExportPackModal } from "./components/ExportPackModal";
+import { SetTierStudio } from "./components/SetTierStudio";
 
 export const App: React.FC = () => {
   const [lang, setLang] = useState<Lang>("vi");
@@ -103,6 +104,9 @@ export const App: React.FC = () => {
         setSelectedSkillId(ev.skill_id);
         refreshWorkspace();
         notify(`MCP Live focused skill ${ev.skill_id}`);
+      } else if (ev.event === "reload_workspace") {
+        refreshWorkspace();
+        notify("MCP Live updated workspace");
       }
     }).then((fn) => {
       unlisten = fn;
@@ -206,6 +210,9 @@ export const App: React.FC = () => {
         itemType === "ARMOR"
           ? { armor: 6, "max-health": 20, defense: 15 }
           : { "attack-damage": 15, "attack-speed": 1.6, "critical-strike-chance": 10 },
+      elements: {},
+      enchants: {},
+      perm_effects: {},
       abilities: [],
       crafting: null,
       extra_stats: {},
@@ -336,6 +343,16 @@ export const App: React.FC = () => {
                   tierAvgDps={tierAvgDps}
                 />
               </>
+            )}
+
+            {mode === "sets" && (
+              <SetTierStudio
+                lang={lang}
+                workspace={bundle.workspace}
+                schema={bundle.schema}
+                onWorkspaceUpdated={(resp) => setBundle(resp)}
+                onNotify={notify}
+              />
             )}
 
             {mode === "skills" && (

@@ -23,6 +23,38 @@ pub fn render_item_tooltip(
                 raw_lines.push(line);
             }
         }
+        // Append Elements, Enchantments, and Permanent Effects if not explicitly handled in lore-format
+        for (el_name, stats) in &item.elements {
+            for (stat_type, val) in stats {
+                let color = match el_name.as_str() {
+                    "fire" => "&c",
+                    "ice" | "water" => "&b",
+                    "thunder" | "lightning" => "&e",
+                    "earth" => "&6",
+                    "wind" => "&a",
+                    "darkness" | "dark" => "&5",
+                    "light" => "&f",
+                    _ => "&d",
+                };
+                raw_lines.push(format!(
+                    "{}✦ Nguyên tố {} ({}): &f+{}",
+                    color,
+                    el_name.to_uppercase(),
+                    stat_type,
+                    crate::models::format_num(*val)
+                ));
+            }
+        }
+        if !item.enchants.is_empty() && !item.hide_flags {
+            for (en, lvl) in &item.enchants {
+                raw_lines.push(format!("&9• Phù phép: &7{} {}", en.replace('_', " "), lvl));
+            }
+        }
+        if !item.perm_effects.is_empty() {
+            for (eff, lvl) in &item.perm_effects {
+                raw_lines.push(format!("&d✧ Hiệu ứng nội tại: &f{} {}", eff, lvl));
+            }
+        }
     }
 
     // Collapse consecutive separator bars and leading/trailing bars

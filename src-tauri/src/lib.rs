@@ -21,6 +21,21 @@ struct WorkspaceBundleResponse {
     bridge_addr: String,
 }
 
+fn active_state_file_path() -> PathBuf {
+    let candidates = [
+        PathBuf::from(".itemforge-active-workspace.json"),
+        PathBuf::from("../.itemforge-active-workspace.json"),
+    ];
+    for c in &candidates {
+        if let Some(parent) = c.parent() {
+            if parent.join("Cargo.toml").exists() || parent.join("sample-workspace").exists() {
+                return c.clone();
+            }
+        }
+    }
+    PathBuf::from(".itemforge-active-workspace.json")
+}
+
 fn default_sample_workspace() -> PathBuf {
     let candidates = [
         PathBuf::from("sample-workspace/plugins"),
@@ -64,8 +79,13 @@ fn cmd_load_workspace(
     state: State<'_, AppState>,
 ) -> Result<WorkspaceBundleResponse, String> {
     if let Some(p) = path.filter(|s| !s.trim().is_empty()) {
+        let pb = PathBuf::from(p);
         let mut guard = state.workspace_path.lock().unwrap();
-        *guard = PathBuf::from(p);
+        *guard = pb.clone();
+        let _ = write_active_workspace_state(&active_state_file_path(), &pb);
+    } else {
+        let cur = state.workspace_path.lock().unwrap().clone();
+        let _ = write_active_workspace_state(&active_state_file_path(), &cur);
     }
     build_bundle(&state)
 }
@@ -226,6 +246,138 @@ fn cmd_export_pack(
     export_pack_selective(&ws, &filter, &target).map_err(|e| format!("[core] {}", e))
 }
 
+#[tauri::command]
+fn cmd_upsert_item_set(
+    set: ItemSet,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    upsert_item_set(&ws_path, &set).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_delete_item_set(
+    set_id: String,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    delete_item_set(&ws_path, &set_id).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_upsert_item_tier(
+    tier: ItemTier,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    upsert_item_tier(&ws_path, &tier).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_delete_item_tier(
+    tier_id: String,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    delete_item_tier(&ws_path, &tier_id).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[tauri::command]
+fn cmd_save_lore_format(
+    lines: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<WorkspaceBundleResponse, String> {
+    let ws_path = state.workspace_path.lock().unwrap().clone();
+    save_lore_format(&ws_path, &lines).map_err(|e| format!("[core] {}", e))?;
+    build_bundle(&state)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ParsedSkillSimImport {
+    mythicmobs_skill_id: String,
+    cooldown_expr: Option<String>,
+    mechanics: Vec<String>,
+    detected_modifiers: Vec<String>,
+}
+
+/// Parses MythicMobs YAML exported from PufferFish SkillSim 3D into Skill Studio fields.
+#[tauri::command]
+fn cmd_parse_skillsim_yaml(raw_yaml: String) -> Result<ParsedSkillSimImport, String> {
+    let mut skill_id = String::new();
+    let mut cooldown_expr = None;
+    let mut mechanics = Vec::new();
+
+    for line in raw_yaml.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if !line.starts_with(' ') && !line.starts_with('\t') && trimmed.ends_with(':') {
+            if skill_id.is_empty() {
+                skill_id = trimmed.trim_end_matches(':').trim().to_string();
+            }
+        } else if let Some(rest) = trimmed.strip_prefix("Cooldown:") {
+            let v = rest.trim().trim_matches('\'').trim_matches('"');
+            if !v.is_empty() {
+                cooldown_expr = Some(v.to_string());
+            }
+        } else if let Some(rest) = trimmed.strip_prefix("- ") {
+            let m = rest.trim();
+            if !m.is_empty() {
+                mechanics.push(m.to_string());
+            }
+        }
+    }
+
+    if skill_id.is_empty() {
+        skill_id = "SkillSimImported".into();
+    }
+
+    let mut mods = Vec::new();
+    for line in mechanics.iter().chain(cooldown_expr.iter()) {
+        let mut rest = line.as_str();
+        while let Some(pos) = rest.find("<modifier.") {
+            rest = &rest[pos + 10..];
+            if let Some(end) = rest.find('>') {
+                let m = rest[..end].to_string();
+                if !mods.contains(&m) {
+                    mods.push(m);
+                }
+                rest = &rest[end + 1..];
+            } else {
+                break;
+            }
+        }
+    }
+    if mods.is_empty() {
+        mods = vec!["damage".into(), "cooldown".into(), "mana".into()];
+    }
+
+    Ok(ParsedSkillSimImport {
+        mythicmobs_skill_id: skill_id,
+        cooldown_expr,
+        mechanics,
+        detected_modifiers: mods,
+    })
+}
+
+/// Writes a ready-to-preview MythicMobs skill YAML to `<workspace>/MythicMobs/Skills/`
+/// and checks if PufferFish SkillSim 3D is reachable locally on port 47291.
+#[tauri::command]
+async fn cmd_check_skillsim_status() -> bool {
+    tokio::time::timeout(
+        std::time::Duration::from_millis(350),
+        tokio::net::TcpStream::connect("127.0.0.1:47291"),
+    )
+    .await
+    .map(|r| r.is_ok())
+    .unwrap_or(false)
+}
+
 fn spawn_mcp_ipc_bridge(app: AppHandle) {
     // 1. Workspace file-mailbox watcher (works seamlessly across WSL2 <-> Windows with zero firewall/wslconfig setup)
     let app_for_mailbox = app.clone();
@@ -336,6 +488,13 @@ pub fn run() {
             cmd_apply_bulk_adjust,
             cmd_extract_jar_schema,
             cmd_export_pack,
+            cmd_upsert_item_set,
+            cmd_delete_item_set,
+            cmd_upsert_item_tier,
+            cmd_delete_item_tier,
+            cmd_save_lore_format,
+            cmd_parse_skillsim_yaml,
+            cmd_check_skillsim_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PufferFish ItemForge");

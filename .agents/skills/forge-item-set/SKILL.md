@@ -22,9 +22,10 @@ Thực hiện nghiêm ngặt 6 bước sau bằng bộ tool MCP `pufferfish-item
 
 ---
 
-## Bước 2 — Chốt Blueprint Set & Mục tiêu Cân Bằng
-Trước khi ghi bất kỳ file nào, xác định rõ:
+## Bước 2 — Chốt Blueprint Set & Tạo định nghĩa Set/Tier (nếu mới)
+Trước khi ghi bất kỳ món đồ nào, xác định rõ:
 - **Chủ đề & Hiển thị:** Tên Set, bảng màu MiniMessage `<gradient:#HEX1:#HEX2>`, Material, Lore tiếng Việt ngắn gọn.
+- **Tạo Set / Tier mới trước:** Nếu bộ trang bị dùng tên Set mới (chưa có trong `sets` của `get_workspace_state`), **bắt buộc gọi `upsert_item_set`** để tạo định nghĩa bộ (kèm `lore_tag` và `bonuses` theo mốc 2/3/4 món) trước khi tạo item! Tương tự dùng `upsert_item_tier` nếu cần phẩm chất mới.
 - **Trường tùy chọn (Optional):** Chỉ bật `tier`, `set`, `required_level`, `required_class`, `soulbound_level`, `gem_sockets`, `upgrade` khi phù hợp với yêu cầu của người dùng. Nếu người dùng không yêu cầu hệ phái hay độ hiếm thì để `null` / `[]`.
 - **Ngân sách chỉ số:**
   - Vũ khí: chọn `attack-damage` × `attack-speed` sao cho `dps` và `power_score` nằm trong khoảng **±15%** so với mốc cùng Level/Tier.

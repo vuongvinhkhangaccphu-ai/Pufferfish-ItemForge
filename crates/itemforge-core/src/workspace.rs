@@ -24,6 +24,9 @@ const KNOWN_EXPLICIT_BASE_KEYS: &[&str] = &[
     "gem-color",
     "gem-sockets",
     "upgrade",
+    "element",
+    "enchants",
+    "perm-effects",
     "ability",
     "crafting",
 ];
@@ -232,6 +235,56 @@ pub fn parse_item_entry(
 
     let crafting = parse_crafting(base_map.get(YamlValue::String("crafting".into())));
 
+    // Parse elements (e.g., element: { fire: { damage: 25, defense: 10 } })
+    let mut elements: IndexMap<String, IndexMap<String, f64>> = IndexMap::new();
+    if let Some(el_map) = base_map
+        .get(YamlValue::String("element".into()))
+        .and_then(|v| v.as_mapping())
+    {
+        for (ek, ev) in el_map {
+            if let (Some(el_name), Some(sub)) = (ek.as_str(), ev.as_mapping()) {
+                let mut inner = IndexMap::new();
+                for (sk, sv) in sub {
+                    if let (Some(sks), Some(num)) = (
+                        sk.as_str(),
+                        sv.as_f64().or_else(|| sv.as_i64().map(|i| i as f64)),
+                    ) {
+                        inner.insert(sks.to_lowercase(), num);
+                    }
+                }
+                if !inner.is_empty() {
+                    elements.insert(el_name.to_lowercase(), inner);
+                }
+            }
+        }
+    }
+
+    // Parse vanilla enchants (e.g., enchants: { sharpness: 5, unbreaking: 3 })
+    let mut enchants: IndexMap<String, i32> = IndexMap::new();
+    if let Some(en_map) = base_map
+        .get(YamlValue::String("enchants".into()))
+        .and_then(|v| v.as_mapping())
+    {
+        for (ek, ev) in en_map {
+            if let (Some(eks), Some(lvl)) = (ek.as_str(), ev.as_i64().or_else(|| ev.as_f64().map(|f| f as i64))) {
+                enchants.insert(eks.to_lowercase(), lvl as i32);
+            }
+        }
+    }
+
+    // Parse permanent potion effects (e.g., perm-effects: { SPEED: 1 })
+    let mut perm_effects: IndexMap<String, i32> = IndexMap::new();
+    if let Some(pe_map) = base_map
+        .get(YamlValue::String("perm-effects".into()))
+        .and_then(|v| v.as_mapping())
+    {
+        for (pk, pv) in pe_map {
+            if let (Some(pks), Some(lvl)) = (pk.as_str(), pv.as_i64().or_else(|| pv.as_f64().map(|f| f as i64))) {
+                perm_effects.insert(pks.to_uppercase(), lvl as i32);
+            }
+        }
+    }
+
     let mut numeric_stats = IndexMap::new();
     let mut extra_stats = IndexMap::new();
 
@@ -274,6 +327,9 @@ pub fn parse_item_entry(
         gem_sockets,
         upgrade,
         numeric_stats,
+        elements,
+        enchants,
+        perm_effects,
         abilities,
         crafting,
         extra_stats,
@@ -445,6 +501,40 @@ pub fn item_to_yaml_mapping(item: &ItemDocument, existing_entry: Option<&YamlVal
                 base.insert(YamlValue::String("upgrade".into()), YamlValue::Mapping(um));
             }
         }
+    }
+
+    if !item.elements.is_empty() {
+        let mut el_root = Mapping::new();
+        for (el_name, stats) in &item.elements {
+            if stats.is_empty() {
+                continue;
+            }
+            let mut sm = Mapping::new();
+            for (sk, sv) in stats {
+                sm.insert(
+                    YamlValue::String(sk.clone()),
+                    serde_yaml::to_value(sv).unwrap_or(YamlValue::Null),
+                );
+            }
+            el_root.insert(YamlValue::String(el_name.clone()), YamlValue::Mapping(sm));
+        }
+        if !el_root.is_empty() {
+            base.insert(YamlValue::String("element".into()), YamlValue::Mapping(el_root));
+        }
+    }
+    if !item.enchants.is_empty() {
+        let mut em = Mapping::new();
+        for (ek, lvl) in &item.enchants {
+            em.insert(YamlValue::String(ek.clone()), YamlValue::Number((*lvl).into()));
+        }
+        base.insert(YamlValue::String("enchants".into()), YamlValue::Mapping(em));
+    }
+    if !item.perm_effects.is_empty() {
+        let mut pm = Mapping::new();
+        for (pk, lvl) in &item.perm_effects {
+            pm.insert(YamlValue::String(pk.clone()), YamlValue::Number((*lvl).into()));
+        }
+        base.insert(YamlValue::String("perm-effects".into()), YamlValue::Mapping(pm));
     }
 
     if !item.abilities.is_empty() {
@@ -808,15 +898,15 @@ pub fn export_crafting_station_recipe(
     Ok(path.to_string_lossy().to_string())
 }
 
-/// Scans a local Resource Pack / ItemsAdder / Nexo / Oraxen folder for a matching PNG texture
-/// and returns a `data:image/png;base64,...` URI if found.
+/// Scans a local Resource Pack / ItemsAdder / Nexo / Oraxen folder OR `.zip` archive
+/// for a matching PNG texture and returns a `data:image/png;base64,...` URI if found.
 pub fn resolve_item_texture(
-    pack_dir: &Path,
+    pack_path: &Path,
     material: &str,
     custom_model_data: Option<i64>,
     item_model: Option<&str>,
 ) -> Option<String> {
-    if !pack_dir.exists() {
+    if !pack_path.exists() {
         return None;
     }
     let mut candidates: Vec<String> = Vec::new();
@@ -830,7 +920,41 @@ pub fn resolve_item_texture(
     }
     candidates.push(material.to_lowercase());
 
-    for entry in WalkDir::new(pack_dir)
+    // Direct .zip Resource Pack support (no extraction required)
+    if pack_path.is_file()
+        && pack_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("zip"))
+            .unwrap_or(false)
+    {
+        let file = fs::File::open(pack_path).ok()?;
+        let mut archive = zip::ZipArchive::new(file).ok()?;
+        for i in 0..archive.len() {
+            let Ok(mut entry) = archive.by_index(i) else {
+                continue;
+            };
+            if entry.is_dir() {
+                continue;
+            }
+            let name = entry.name().to_lowercase();
+            if !name.ends_with(".png") {
+                continue;
+            }
+            let file_name = name.rsplit('/').next().unwrap_or(&name);
+            let stem = file_name.strip_suffix(".png").unwrap_or(file_name);
+            if candidates.iter().any(|c| stem == *c || stem.ends_with(c)) {
+                let mut bytes = Vec::new();
+                if std::io::Read::read_to_end(&mut entry, &mut bytes).is_ok() {
+                    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+                    return Some(format!("data:image/png;base64,{}", encoded));
+                }
+            }
+        }
+        return None;
+    }
+
+    for entry in WalkDir::new(pack_path)
         .max_depth(8)
         .into_iter()
         .filter_map(|e| e.ok())
@@ -860,6 +984,192 @@ pub fn resolve_item_texture(
         }
     }
     None
+}
+
+/// Upserts an Item Set in `plugins/MMOItems/item-sets.yml` while preserving other sets.
+pub fn upsert_item_set(plugins_dir: &Path, set: &ItemSet) -> Result<String> {
+    let mmo_dir = plugins_dir.join("MMOItems");
+    fs::create_dir_all(&mmo_dir)?;
+    let path = mmo_dir.join("item-sets.yml");
+
+    let mut root = if path.exists() {
+        fs::read_to_string(&path)
+            .ok()
+            .and_then(|c| serde_yaml::from_str::<YamlValue>(&c).ok())
+            .and_then(|v| v.as_mapping().cloned())
+            .unwrap_or_default()
+    } else {
+        Mapping::new()
+    };
+
+    let mut sm = Mapping::new();
+    sm.insert(YamlValue::String("name".into()), YamlValue::String(set.name.clone()));
+    if !set.lore_tag.is_empty() {
+        sm.insert(
+            YamlValue::String("lore-tag".into()),
+            YamlValue::Sequence(set.lore_tag.iter().cloned().map(YamlValue::String).collect()),
+        );
+    }
+    if !set.bonuses.is_empty() {
+        let mut bm = Mapping::new();
+        for (pieces, stats) in &set.bonuses {
+            let mut inner = Mapping::new();
+            for (sk, sv) in stats {
+                inner.insert(
+                    YamlValue::String(sk.clone()),
+                    serde_yaml::to_value(sv).unwrap_or(YamlValue::Null),
+                );
+            }
+            if !inner.is_empty() {
+                bm.insert(YamlValue::String(pieces.clone()), YamlValue::Mapping(inner));
+            }
+        }
+        if !bm.is_empty() {
+            sm.insert(YamlValue::String("bonuses".into()), YamlValue::Mapping(bm));
+        }
+    }
+
+    let id = set.id.trim().to_uppercase().replace(' ', "_");
+    root.insert(YamlValue::String(id), YamlValue::Mapping(sm));
+    fs::write(&path, serde_yaml::to_string(&YamlValue::Mapping(root))?)?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+pub fn delete_item_set(plugins_dir: &Path, set_id: &str) -> Result<bool> {
+    let path = plugins_dir.join("MMOItems").join("item-sets.yml");
+    if !path.exists() {
+        return Ok(false);
+    }
+    let content = fs::read_to_string(&path)?;
+    let mut root = match serde_yaml::from_str::<YamlValue>(&content)? {
+        YamlValue::Mapping(m) => m,
+        _ => return Ok(false),
+    };
+    let removed = root.remove(YamlValue::String(set_id.to_string())).is_some();
+    if removed {
+        fs::write(&path, serde_yaml::to_string(&YamlValue::Mapping(root))?)?;
+    }
+    Ok(removed)
+}
+
+/// Upserts an Item Tier in `plugins/MMOItems/item-tiers.yml` while preserving other tiers.
+pub fn upsert_item_tier(plugins_dir: &Path, tier: &ItemTier) -> Result<String> {
+    let mmo_dir = plugins_dir.join("MMOItems");
+    fs::create_dir_all(&mmo_dir)?;
+    let path = mmo_dir.join("item-tiers.yml");
+
+    let mut root = if path.exists() {
+        fs::read_to_string(&path)
+            .ok()
+            .and_then(|c| serde_yaml::from_str::<YamlValue>(&c).ok())
+            .and_then(|v| v.as_mapping().cloned())
+            .unwrap_or_default()
+    } else {
+        Mapping::new()
+    };
+
+    let id = tier.id.trim().to_uppercase().replace(' ', "_");
+    let mut tm = root
+        .get(YamlValue::String(id.clone()))
+        .and_then(|v| v.as_mapping().cloned())
+        .unwrap_or_default();
+    tm.insert(YamlValue::String("name".into()), YamlValue::String(tier.name.clone()));
+
+    let mut unid = tm
+        .get(YamlValue::String("unidentification".into()))
+        .and_then(|v| v.as_mapping().cloned())
+        .unwrap_or_default();
+    unid.insert(
+        YamlValue::String("prefix".into()),
+        YamlValue::String(if tier.prefix.trim().is_empty() {
+            "&f".into()
+        } else {
+            tier.prefix.clone()
+        }),
+    );
+    unid.entry(YamlValue::String("name".into()))
+        .or_insert_with(|| YamlValue::String("Vật phẩm chưa giám định".into()));
+    tm.insert(YamlValue::String("unidentification".into()), YamlValue::Mapping(unid));
+
+    root.insert(YamlValue::String(id), YamlValue::Mapping(tm));
+    fs::write(&path, serde_yaml::to_string(&YamlValue::Mapping(root))?)?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+pub fn delete_item_tier(plugins_dir: &Path, tier_id: &str) -> Result<bool> {
+    let path = plugins_dir.join("MMOItems").join("item-tiers.yml");
+    if !path.exists() {
+        return Ok(false);
+    }
+    let content = fs::read_to_string(&path)?;
+    let mut root = match serde_yaml::from_str::<YamlValue>(&content)? {
+        YamlValue::Mapping(m) => m,
+        _ => return Ok(false),
+    };
+    let removed = root.remove(YamlValue::String(tier_id.to_string())).is_some();
+    if removed {
+        fs::write(&path, serde_yaml::to_string(&YamlValue::Mapping(root))?)?;
+    }
+    Ok(removed)
+}
+
+pub fn save_lore_format(plugins_dir: &Path, lines: &[String]) -> Result<String> {
+    let mmo_dir = plugins_dir.join("MMOItems");
+    fs::create_dir_all(&mmo_dir)?;
+    let path = mmo_dir.join("lore-format.yml");
+    let mut root = Mapping::new();
+    root.insert(
+        YamlValue::String("lore-format".into()),
+        YamlValue::Sequence(lines.iter().cloned().map(YamlValue::String).collect()),
+    );
+    fs::write(&path, serde_yaml::to_string(&YamlValue::Mapping(root))?)?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+/// Converts a Windows drive path (`D:\foo\bar`) into WSL path (`/mnt/d/foo/bar`) when running on Linux,
+/// or leaves native paths untouched.
+pub fn normalize_cross_os_path(raw: &str) -> PathBuf {
+    let trimmed = raw.trim().trim_matches('"');
+    #[cfg(unix)]
+    {
+        let bytes = trimmed.as_bytes();
+        if bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && (bytes[2] == b'\\' || bytes[2] == b'/') {
+            let drive = (bytes[0] as char).to_ascii_lowercase();
+            let rest = trimmed[3..].replace('\\', "/");
+            return PathBuf::from(format!("/mnt/{}/{}", drive, rest));
+        }
+    }
+    PathBuf::from(trimmed)
+}
+
+/// Writes the currently active workspace path into a shared state file so `itemforge-mcp`
+/// automatically follows workspace switches made in the Desktop App.
+pub fn write_active_workspace_state(state_file: &Path, plugins_dir: &Path) -> Result<()> {
+    if let Some(parent) = state_file.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = fs::create_dir_all(parent);
+        }
+    }
+    let payload = serde_json::json!({
+        "workspace_path": plugins_dir.to_string_lossy().to_string()
+    });
+    fs::write(state_file, serde_json::to_string_pretty(&payload)?)?;
+    Ok(())
+}
+
+pub fn read_active_workspace_state(state_file: &Path) -> Option<PathBuf> {
+    let content = fs::read_to_string(state_file).ok()?;
+    let val: serde_json::Value = serde_json::from_str(&content).ok()?;
+    let raw = val.get("workspace_path")?.as_str()?;
+    if raw.trim().is_empty() {
+        return None;
+    }
+    let p = normalize_cross_os_path(raw);
+    if p.exists() {
+        Some(p)
+    } else {
+        None
+    }
 }
 
 fn load_tiers(path: &Path) -> Vec<ItemTier> {
@@ -919,10 +1229,38 @@ fn load_sets(path: &Path) -> Vec<ItemSet> {
                     .collect()
             })
             .unwrap_or_default();
+        let mut bonuses: IndexMap<String, IndexMap<String, f64>> = IndexMap::new();
+        if let Some(bm) = m
+            .and_then(|x| x.get(YamlValue::String("bonuses".into())))
+            .and_then(|x| x.as_mapping())
+        {
+            for (pk, pv) in bm {
+                let pieces = match pk {
+                    YamlValue::String(s) => s.clone(),
+                    YamlValue::Number(n) => n.to_string(),
+                    _ => continue,
+                };
+                if let Some(stat_map) = pv.as_mapping() {
+                    let mut inner = IndexMap::new();
+                    for (sk, sv) in stat_map {
+                        if let (Some(sks), Some(num)) = (
+                            sk.as_str(),
+                            sv.as_f64().or_else(|| sv.as_i64().map(|i| i as f64)),
+                        ) {
+                            inner.insert(sks.to_string(), num);
+                        }
+                    }
+                    if !inner.is_empty() {
+                        bonuses.insert(pieces, inner);
+                    }
+                }
+            }
+        }
         out.push(ItemSet {
             id: id.to_string(),
             name,
             lore_tag,
+            bonuses,
         });
     }
     out

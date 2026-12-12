@@ -1,0 +1,432 @@
+format: pufferfish-itemforge-pack/v1
+pack_name: workspace-pack
+tiers:
+  COMMON:
+    name: '&fThường'
+    unidentification:
+      prefix: '&f'
+  UNCOMMON:
+    name: '&aHiếm'
+    unidentification:
+      prefix: '&a'
+  RARE:
+    name: '&9Quý Hiếm'
+    unidentification:
+      prefix: '&9'
+  EPIC:
+    name: '&5Sử Thi'
+    unidentification:
+      prefix: '&5'
+  LEGENDARY:
+    name: <gradient:#F59E0B:#FDE047>Huyền Thoại</gradient>
+    unidentification:
+      prefix: '&6'
+  MYTHIC:
+    name: <gradient:#F43F5E:#EC4899>Thần Thoại</gradient>
+    unidentification:
+      prefix: '&d'
+sets:
+  SOLAR_GUARDIAN:
+    name: '&6Bộ Hộ Vệ Thái Dương'
+    lore-tag:
+    - '&8&m------------------------'
+    - '&6Bộ Hộ Vệ Thái Dương &7({pieces}/4)'
+    - '&7(2) &e+15% Sát thương kỹ năng'
+    - '&7(4) &e+20 Máu tối đa & Kháng lửa'
+  FROST_WEAVER:
+    name: '&bBộ Pháp Sư Băng Giá'
+    lore-tag:
+    - '&8&m------------------------'
+    - '&bBộ Pháp Sư Băng Giá &7({pieces}/3)'
+    - '&7(2) &b+25 Năng lượng tối đa'
+  FROST_DRAGON:
+    name: <gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient>
+    lore-tag:
+    - '&8&m------------------------'
+    - <gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient> &7({pieces}/5)
+    - '&7(2) &b+10% Sát thương kỹ năng & +8 Phòng thủ'
+    - '&7(4) &b+24 Máu tối đa & +8% Giảm hồi chiêu'
+    - '&7(5) &b+15% Chí mạng kỹ năng & +30 Năng lượng tối đa'
+mythicmobs_skills:
+  frost-dragon-breath.yml: |
+    FrostDragonBreath:
+      Cooldown: <modifier.cooldown>
+      Skills:
+      - sound{s=entity.ender_dragon.growl;v=0.9;p=1.4} @Self
+      - sound{s=block.glass.break;v=1.0;p=0.9} @Self
+      - particlering{particle=snowflake;radius=<modifier.radius>;points=36;amount=3} @Self
+      - particles{particle=dragon_breath;amount=24;hS=1.2;vS=0.6;speed=0.04} @Forward{f=3;y=1}
+      - damage{a=<modifier.damage>;ia=false} @LivingInCone{a=65;r=<modifier.radius>}
+      - potion{type=SLOW;duration=<modifier.duration>;level=2} @LivingInCone{a=65;r=<modifier.radius>}
+  frost-nova.yml: |
+    FrostNova:
+      Cooldown: <modifier.cooldown>
+      Skills:
+      - sound{s=block.glass.break;v=1.0;p=1.2} @Self
+      - particlering{particle=snowflake;radius=<modifier.radius>;points=32;amount=3} @Self
+      - damage{a=<modifier.damage>} @EIR{r=<modifier.radius>}
+      - potion{type=SLOW;duration=80;level=2} @EIR{r=<modifier.radius>}
+  solar-cleave.yml: |
+    SolarCleave:
+      Cooldown: <modifier.cooldown>
+      Skills:
+      - sound{s=entity.blaze.shoot;v=1.0;p=0.8} @Self
+      - particlering{particle=flame;radius=<modifier.radius>;points=36;amount=2;hS=0.2;vS=0.2} @Self
+      - damage{a=<modifier.damage>;ia=false} @EIR{r=<modifier.radius>}
+      - ignite{ticks=60} @EIR{r=<modifier.radius>}
+mythiclib_skills:
+  frost-dragon-breath.yml: |
+    name: Hơi Thở Băng Long
+    mythicmobs-skill-id: FrostDragonBreath
+    modifiers:
+    - damage
+    - radius
+    - duration
+    - cooldown
+    - mana
+    lore:
+    - '&7Phóng luồng hàn khí Băng Long theo hình nón phía trước,'
+    - '&7gây &b<modifier.damage> &7sát thương trong tầm &b<modifier.radius>m'
+    - '&7và làm chậm kẻ địch trong &b<modifier.duration> &7tick.'
+  frost-nova.yml: |
+    name: Frost Nova
+    mythicmobs-skill-id: FrostNova
+    modifiers:
+    - damage
+    - radius
+    - cooldown
+    - mana
+    lore:
+    - '&7Tỏa sóng băng đóng băng kẻ địch trong &b<modifier.radius>m&7.'
+  solar-cleave.yml: |
+    name: 'Solar Cleave'
+    mythicmobs-skill-id: SolarCleave
+    modifiers:
+      - damage
+      - radius
+      - cooldown
+      - mana
+    lore:
+      - '&7Chém một vòng cung lửa gây &c<modifier.damage> &7sát thương'
+      - '&7trong bán kính &e<modifier.radius>m&7.'
+mmoitems:
+  ARMOR:
+    SOLAR_CHESTPLATE:
+      base:
+        material: NETHERITE_CHESTPLATE
+        name: <gradient:#F59E0B:#FBBF24>&lGiáp Ngực Thái Dương</gradient>
+        tier: LEGENDARY
+        set: SOLAR_GUARDIAN
+        required-level: 45
+        armor: 10.0
+        armor-toughness: 4.0
+        max-health: 36.0
+        defense: 28.0
+        lore:
+        - '&7Tỏa ra hào quang bảo vệ chủ nhân trước lửa dữ.'
+        gem-sockets:
+        - Yellow
+        - Green
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 15
+        unbreakable: true
+        hide-flags: true
+    FROST_ROBE:
+      base:
+        material: LEATHER_CHESTPLATE
+        name: '&bÁo Choàng Băng Giá'
+        tier: EPIC
+        set: FROST_WEAVER
+        required-level: 30
+        dye-color: 56 189 248
+        armor: 5.0
+        max-health: 18.0
+        defense: 12.0
+        max-mana: 45.0
+        mana-regeneration: 4.5
+        magic-damage: 18.0
+        lore:
+        - '&7Dệt từ tơ băng vĩnh cửu.'
+        unbreakable: true
+        hide-flags: true
+    FROST_DRAGON_CHESTPLATE:
+      base:
+        material: DIAMOND_CHESTPLATE
+        name: <gradient:#38BDF8:#BAE6FD>&lÁo Giáp Băng Long</gradient>
+        tier: EPIC
+        set: FROST_DRAGON
+        required-level: 35
+        armor: 8.0
+        armor-toughness: 3.0
+        damage-reduction: 4.0
+        defense: 20.0
+        max-health: 26.0
+        lore:
+        - '&7Kết tinh từ vảy Băng Long bất hoại, kháng cự băng giá cực hạn.'
+        - '&8Bảo hộ người mặc giữa bão tuyết vĩnh cửu.'
+        gem-sockets:
+        - Blue
+        - Green
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 12
+        unbreakable: true
+        hide-flags: true
+    FROST_DRAGON_LEGGINGS:
+      base:
+        material: DIAMOND_LEGGINGS
+        name: <gradient:#38BDF8:#BAE6FD>&lQuần Giáp Băng Long</gradient>
+        tier: EPIC
+        set: FROST_DRAGON
+        required-level: 35
+        armor: 6.0
+        armor-toughness: 2.0
+        damage-reduction: 3.0
+        defense: 18.0
+        max-health: 24.0
+        skill-damage: 5.0
+        lore:
+        - '&7Ghép từ phiến vảy Băng Long dẻo dai, vững chãi trong giao tranh.'
+        - '&8Dẫn truyền hàn khí gia tăng uy lực kỹ năng.'
+        gem-sockets:
+        - Blue
+        - Green
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 12
+        unbreakable: true
+        hide-flags: true
+    FROST_DRAGON_BOOTS:
+      base:
+        material: DIAMOND_BOOTS
+        name: <gradient:#38BDF8:#BAE6FD>&lGiày Giáp Băng Long</gradient>
+        tier: EPIC
+        set: FROST_DRAGON
+        required-level: 35
+        armor: 4.0
+        armor-toughness: 2.0
+        damage-reduction: 2.0
+        defense: 15.0
+        max-health: 22.0
+        movement-speed: 0.02
+        skill-damage: 6.0
+        lore:
+        - '&7Đúc từ móng vuốt Băng Long, lướt nhẹ trên mặt băng giá.'
+        - '&8Tăng tốc di chuyển và sức mạnh hàn khí.'
+        gem-sockets:
+        - Blue
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 12
+        unbreakable: true
+        hide-flags: true
+    FROST_DRAGON_HELMET:
+      base:
+        material: DIAMOND_HELMET
+        name: <gradient:#38BDF8:#BAE6FD>&lNón Giáp Băng Long</gradient>
+        tier: EPIC
+        set: FROST_DRAGON
+        required-level: 35
+        armor: 4.0
+        armor-toughness: 2.0
+        cooldown-reduction: 5.0
+        damage-reduction: 2.0
+        defense: 16.0
+        max-health: 22.0
+        skill-damage: 6.0
+        lore:
+        - '&7Chế tác từ sừng Băng Long cổ đại, kết tụ tinh hoa hàn băng.'
+        - '&8Giúp tâm trí minh mẫn, rút ngắn hồi chiêu kỹ năng.'
+        gem-sockets:
+        - Blue
+        upgrade:
+          template: ARMOR_STANDARD
+          max: 12
+        unbreakable: true
+        hide-flags: true
+  GEM_STONE:
+    RUBY_OF_FURY:
+      base:
+        material: EMERALD
+        name: '&cHồng Ngọc Cuồng Nộ'
+        tier: EPIC
+        gem-color: Red
+        attack-damage: 6.0
+        critical-strike-chance: 5.0
+        lore:
+        - '&7Khảm vào lỗ ngọc &cĐỏ &7để gia tăng sức công phá.'
+        hide-flags: true
+  SWORD:
+    IRON_LONGSWORD:
+      base:
+        material: IRON_SWORD
+        name: '&fTrường Kiếm Sắt Rèn'
+        tier: COMMON
+        required-level: 5
+        attack-damage: 8.0
+        attack-speed: 1.6
+        critical-strike-chance: 5.0
+        lore:
+        - '&7Một thanh kiếm sắt tiêu chuẩn của lính gác.'
+        unbreakable: true
+        hide-flags: true
+    AZURE_BLADE:
+      base:
+        material: DIAMOND_SWORD
+        name: '&9Thanh Kiếm Lam Ngọc'
+        tier: RARE
+        required-level: 20
+        attack-damage:
+          base: 18.0
+          scale: 0.4
+          spread: 0.08
+          max-spread: 0.15
+        attack-speed: 1.7
+        critical-strike-chance: 14.0
+        critical-strike-power: 35.0
+        max-mana: 20.0
+        lore:
+        - '&7Được tôi luyện từ tinh thể băng phương Bắc.'
+        gem-sockets:
+        - Blue
+        upgrade:
+          template: WEAPON_STANDARD
+          max: 10
+        ability:
+          ability1:
+            type: FROST_NOVA
+            mode: RIGHT_CLICK
+            damage: 24.0
+            radius: 5.0
+            cooldown: 8.0
+            mana: 18.0
+        unbreakable: true
+        hide-flags: true
+    SOLAR_GREATSWORD:
+      base:
+        material: NETHERITE_SWORD
+        name: <gradient:#F59E0B:#EF4444>&lĐại Kiếm Thái Dương</gradient>
+        tier: LEGENDARY
+        set: SOLAR_GUARDIAN
+        required-level: 45
+        required-class:
+        - Warrior
+        - Paladin
+        custom-model-data: 10401
+        attack-damage:
+          base: 42.0
+          scale: 0.8
+          spread: 0.05
+          max-spread: 0.12
+        attack-speed: 1.5
+        critical-strike-chance: 24.0
+        critical-strike-power: 65.0
+        skill-damage: 20.0
+        solar-affinity: 15.0
+        lore:
+        - '&7Lưỡi kiếm bùng cháy sức mạnh của Mặt Trời cổ đại.'
+        - '&8Rèn tại Lò Lửa Vô Tận.'
+        gem-sockets:
+        - Red
+        - Yellow
+        upgrade:
+          template: WEAPON_STANDARD
+          max: 15
+        ability:
+          ability1:
+            type: SOLAR_CLEAVE
+            mode: RIGHT_CLICK
+            damage: 65.0
+            radius: 6.5
+            cooldown: 10.0
+            mana: 25.0
+        unbreakable: true
+        hide-flags: true
+        disable-enchanting: false
+    OVERPOWERED_TEST_BLADE:
+      base:
+        material: NETHERITE_SWORD
+        name: <gradient:#F43F5E:#A855F7>&lKiếm Hỗn Mang (Outlier)</gradient>
+        tier: MYTHIC
+        required-level: 50
+        attack-damage: 145.0
+        attack-speed: 2.2
+        critical-strike-chance: 45.0
+        critical-strike-power: 120.0
+        lore:
+        - '&7Món vũ khí cố tình quá mạnh để test Balance Matrix.'
+        unbreakable: true
+        hide-flags: true
+    STORMGLASS_SABER:
+      base:
+        material: DIAMOND_SWORD
+        name: <gradient:#38BDF8:#6366F1>&lKiếm Thủy Tinh Bão Tố</gradient>
+        tier: RARE
+        required-level: 20
+        required-class:
+        - Warrior
+        - Assassin
+        custom-model-data: 10205
+        attack-damage:
+          base: 18.75
+          scale: 0.35
+          spread: 0.06
+          max-spread: 0.12
+        attack-speed: 1.6
+        critical-strike-chance: 12.0
+        critical-strike-power: 30.0
+        movement-speed: 0.02
+        lore:
+        - '&7Lưỡi kiếm đúc từ tinh thể sét của vùng bão biển.'
+        - '&8Chém nhanh và gọi sấm đánh vào mục tiêu.'
+        gem-sockets:
+        - Blue
+        upgrade:
+          template: WEAPON_STANDARD
+          max: 10
+        ability:
+          ability1:
+            type: LIGHTNING
+            mode: RIGHT_CLICK
+            cooldown: 7.0
+            damage: 22.0
+            mana: 14.0
+        unbreakable: true
+        hide-flags: true
+    FROST_DRAGON_BLADE:
+      base:
+        material: DIAMOND_SWORD
+        name: <gradient:#38BDF8:#E0F2FE>&lTrường Kiếm Băng Long</gradient>
+        tier: EPIC
+        set: FROST_DRAGON
+        required-level: 35
+        attack-damage:
+          base: 34.0
+          scale: 0.6
+          spread: 0.05
+          max-spread: 0.1
+        attack-speed: 1.6
+        critical-strike-chance: 18.0
+        critical-strike-power: 50.0
+        skill-damage: 18.0
+        lore:
+        - '&7Rèn từ nanh Băng Long cổ đại nơi đỉnh Tuyết Sơn.'
+        - '&8Hàn khí lan tỏa theo từng nhát chém.'
+        gem-sockets:
+        - Blue
+        - White
+        upgrade:
+          template: WEAPON_STANDARD
+          max: 12
+        ability:
+          ability1:
+            type: FROST_DRAGON_BREATH
+            mode: RIGHT_CLICK
+            cooldown: 9.0
+            damage: 52.0
+            duration: 80.0
+            mana: 22.0
+            radius: 6.0
+        unbreakable: true
+        hide-flags: true

@@ -11,6 +11,7 @@ import {
   extractJarSchema,
   pickFolderDialog,
   pickJarDialog,
+  pickZipDialog,
   setResourcePack,
 } from "../api/tauriBridge";
 import { t } from "../i18n";
@@ -107,6 +108,19 @@ export const SettingsSchema: React.FC<SettingsSchemaProps> = ({
                 className="px-3 py-1.5 rounded bg-[#1E293B] hover:bg-slate-700 text-xs text-slate-200"
               >
                 {t(lang, "selectFolder")}
+              </button>
+              <button
+                onClick={async () => {
+                  const zipFile = await pickZipDialog("Chọn file Resource Pack .zip");
+                  if (zipFile) {
+                    const bundle = await setResourcePack(zipFile);
+                    onWorkspaceUpdated(bundle);
+                    onNotify(`Resource Pack ZIP linked: ${zipFile}`);
+                  }
+                }}
+                className="px-3 py-1.5 rounded bg-[#0B0F17] hover:bg-[#1E293B] border border-[#1E293B] text-xs text-amber-300"
+              >
+                .ZIP
               </button>
             </div>
           </div>

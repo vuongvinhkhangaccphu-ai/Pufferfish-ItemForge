@@ -20,3 +20,21 @@ FROST_WEAVER:
   bonuses:
     '2':
       max-mana: 25
+FROST_DRAGON:
+  name: '<gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient>'
+  lore-tag:
+    - '&8&m------------------------'
+    - '<gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient> &7({pieces}/5)'
+    - '&7(2) &b+10% Sát thương kỹ năng & +8 Phòng thủ'
+    - '&7(4) &b+24 Máu tối đa & +8% Giảm hồi chiêu'
+    - '&7(5) &b+15% Chí mạng kỹ năng & +30 Năng lượng tối đa'
+  bonuses:
+    '2':
+      skill-damage: 10
+      defense: 8
+    '4':
+      max-health: 24
+      cooldown-reduction: 8
+    '5':
+      skill-critical-strike-chance: 15
+      max-mana: 30

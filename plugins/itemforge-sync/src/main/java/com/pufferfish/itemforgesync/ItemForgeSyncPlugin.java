@@ -27,14 +27,20 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
 
     private static final String PREFIX = ChatColor.GOLD + "[ItemForgeSync] " + ChatColor.RESET;
     private File importDir;
+    private File processedDir;
     private File backupRoot;
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
         importDir = new File(getDataFolder(), "import");
+        processedDir = new File(getDataFolder(), "processed");
         backupRoot = new File(getDataFolder(), "backups");
         if (!importDir.exists()) {
             importDir.mkdirs();
+        }
+        if (!processedDir.exists()) {
+            processedDir.mkdirs();
         }
         if (!backupRoot.exists()) {
             backupRoot.mkdirs();
@@ -42,7 +48,40 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
         if (getCommand("ifimport") != null) {
             getCommand("ifimport").setTabCompleter(this);
         }
-        getLogger().info("Ready. Drop .ifpack.yml files into plugins/ItemForgeSync/import/ and run /ifimport <name>");
+
+        if (getConfig().getBoolean("auto-watch", true)) {
+            long intervalTicks = Math.max(20L, getConfig().getLong("watch-interval-seconds", 3L) * 20L);
+            Bukkit.getScheduler().runTaskTimer(this, this::pollAutoWatch, intervalTicks, intervalTicks);
+            getLogger().info("Auto-Watch enabled (every " + (intervalTicks / 20L)
+                    + "s). Drop .ifpack.yml into plugins/ItemForgeSync/import/ for automatic apply & reload.");
+        } else {
+            getLogger().info("Ready. Drop .ifpack.yml files into plugins/ItemForgeSync/import/ and run /ifimport <name>");
+        }
+    }
+
+    private void pollAutoWatch() {
+        File[] files = importDir.listFiles((dir, name) -> name.endsWith(".ifpack.yml"));
+        if (files == null || files.length == 0) {
+            return;
+        }
+        Arrays.sort(files);
+        boolean anyImported = false;
+        for (File packFile : files) {
+            try {
+                ImportStats stats = applyPack(packFile);
+                File moved = new File(processedDir, stats.backupFolder + "_" + packFile.getName());
+                Files.move(packFile.toPath(), moved.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                getLogger().info("[Auto-Watch] Imported '" + stats.packName + "': "
+                        + stats.items + " items, " + stats.mlSkills + " ML skills, "
+                        + stats.mmSkills + " MM skills (backup: " + stats.backupFolder + ")");
+                anyImported = true;
+            } catch (Exception ex) {
+                getLogger().severe("[Auto-Watch] Failed to import " + packFile.getName() + ": " + ex.getMessage());
+            }
+        }
+        if (anyImported && getConfig().getBoolean("auto-reload", true)) {
+            scheduleOrderedReload(Bukkit.getConsoleSender());
+        }
     }
 
     @Override

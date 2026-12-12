@@ -3,6 +3,8 @@ import {
   BulkAdjustDiff,
   BulkAdjustRequest,
   ItemDocument,
+  ItemSet,
+  ItemTier,
   JarExtractReport,
   SkillBundleInput,
   TooltipRenderResult,
@@ -39,6 +41,35 @@ export async function pickJarDialog(title: string): Promise<string | null> {
     multiple: false,
     title,
     filters: [{ name: "Minecraft Plugin JAR", extensions: ["jar"] }],
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+export async function pickZipDialog(title: string): Promise<string | null> {
+  if (!isTauriEnv()) {
+    const manual = window.prompt(title);
+    return manual && manual.trim() ? manual.trim() : null;
+  }
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const selected = await open({
+    directory: false,
+    multiple: false,
+    title,
+    filters: [{ name: "Resource Pack ZIP", extensions: ["zip"] }],
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+export async function pickSavePackDialog(defaultFileName: string): Promise<string | null> {
+  if (!isTauriEnv()) {
+    const manual = window.prompt("Save .ifpack.yml path", defaultFileName);
+    return manual && manual.trim() ? manual.trim() : null;
+  }
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const selected = await save({
+    title: "Save ItemForge Pack (.ifpack.yml)",
+    defaultPath: defaultFileName,
+    filters: [{ name: "ItemForge Pack", extensions: ["yml"] }],
   });
   return typeof selected === "string" ? selected : null;
 }
@@ -175,4 +206,37 @@ export async function exportPack(
     filter,
     outPath: outPath ?? null,
   });
+}
+
+export async function upsertItemSet(set: ItemSet): Promise<WorkspaceBundleResponse> {
+  return invokeTauri<WorkspaceBundleResponse>("cmd_upsert_item_set", { set });
+}
+
+export async function deleteItemSet(setId: string): Promise<WorkspaceBundleResponse> {
+  return invokeTauri<WorkspaceBundleResponse>("cmd_delete_item_set", { setId });
+}
+
+export async function upsertItemTier(tier: ItemTier): Promise<WorkspaceBundleResponse> {
+  return invokeTauri<WorkspaceBundleResponse>("cmd_upsert_item_tier", { tier });
+}
+
+export async function deleteItemTier(tierId: string): Promise<WorkspaceBundleResponse> {
+  return invokeTauri<WorkspaceBundleResponse>("cmd_delete_item_tier", { tierId });
+}
+
+export async function saveLoreFormat(lines: string[]): Promise<WorkspaceBundleResponse> {
+  return invokeTauri<WorkspaceBundleResponse>("cmd_save_lore_format", { lines });
+}
+
+export async function parseSkillSimYaml(rawYaml: string): Promise<{
+  mythicmobs_skill_id: string;
+  cooldown_expr?: string | null;
+  mechanics: string[];
+  detected_modifiers: string[];
+}> {
+  return invokeTauri("cmd_parse_skillsim_yaml", { rawYaml });
+}
+
+export async function checkSkillSimStatus(): Promise<boolean> {
+  return invokeTauri<boolean>("cmd_check_skillsim_status");
 }

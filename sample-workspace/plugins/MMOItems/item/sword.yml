@@ -8,10 +8,9 @@ IRON_LONGSWORD:
     attack-speed: 1.6
     critical-strike-chance: 5.0
     lore:
-      - '&7Một thanh kiếm sắt tiêu chuẩn của lính gác.'
+    - '&7Một thanh kiếm sắt tiêu chuẩn của lính gác.'
     unbreakable: true
     hide-flags: true
-
 AZURE_BLADE:
   base:
     material: DIAMOND_SWORD
@@ -28,9 +27,9 @@ AZURE_BLADE:
     critical-strike-power: 35.0
     max-mana: 20.0
     lore:
-      - '&7Được tôi luyện từ tinh thể băng phương Bắc.'
+    - '&7Được tôi luyện từ tinh thể băng phương Bắc.'
     gem-sockets:
-      - Blue
+    - Blue
     upgrade:
       template: WEAPON_STANDARD
       max: 10
@@ -44,17 +43,16 @@ AZURE_BLADE:
         mana: 18.0
     unbreakable: true
     hide-flags: true
-
 SOLAR_GREATSWORD:
   base:
     material: NETHERITE_SWORD
-    name: '<gradient:#F59E0B:#EF4444>&lĐại Kiếm Thái Dương</gradient>'
+    name: <gradient:#F59E0B:#EF4444>&lĐại Kiếm Thái Dương</gradient>
     tier: LEGENDARY
     set: SOLAR_GUARDIAN
     required-level: 45
     required-class:
-      - Warrior
-      - Paladin
+    - Warrior
+    - Paladin
     custom-model-data: 10401
     attack-damage:
       base: 42.0
@@ -67,11 +65,11 @@ SOLAR_GREATSWORD:
     skill-damage: 20.0
     solar-affinity: 15.0
     lore:
-      - '&7Lưỡi kiếm bùng cháy sức mạnh của Mặt Trời cổ đại.'
-      - '&8Rèn tại Lò Lửa Vô Tận.'
+    - '&7Lưỡi kiếm bùng cháy sức mạnh của Mặt Trời cổ đại.'
+    - '&8Rèn tại Lò Lửa Vô Tận.'
     gem-sockets:
-      - Red
-      - Yellow
+    - Red
+    - Yellow
     upgrade:
       template: WEAPON_STANDARD
       max: 15
@@ -86,11 +84,10 @@ SOLAR_GREATSWORD:
     unbreakable: true
     hide-flags: true
     disable-enchanting: false
-
 OVERPOWERED_TEST_BLADE:
   base:
     material: NETHERITE_SWORD
-    name: '<gradient:#F43F5E:#A855F7>&lKiếm Hỗn Mang (Outlier)</gradient>'
+    name: <gradient:#F43F5E:#A855F7>&lKiếm Hỗn Mang (Outlier)</gradient>
     tier: MYTHIC
     required-level: 50
     attack-damage: 145.0
@@ -98,6 +95,78 @@ OVERPOWERED_TEST_BLADE:
     critical-strike-chance: 45.0
     critical-strike-power: 120.0
     lore:
-      - '&7Món vũ khí cố tình quá mạnh để test Balance Matrix.'
+    - '&7Món vũ khí cố tình quá mạnh để test Balance Matrix.'
+    unbreakable: true
+    hide-flags: true
+STORMGLASS_SABER:
+  base:
+    material: DIAMOND_SWORD
+    name: <gradient:#38BDF8:#6366F1>&lKiếm Thủy Tinh Bão Tố</gradient>
+    tier: RARE
+    required-level: 20
+    required-class:
+    - Warrior
+    - Assassin
+    custom-model-data: 10205
+    attack-damage:
+      base: 18.75
+      scale: 0.35
+      spread: 0.06
+      max-spread: 0.12
+    attack-speed: 1.6
+    critical-strike-chance: 12.0
+    critical-strike-power: 30.0
+    movement-speed: 0.02
+    lore:
+    - '&7Lưỡi kiếm đúc từ tinh thể sét của vùng bão biển.'
+    - '&8Chém nhanh và gọi sấm đánh vào mục tiêu.'
+    gem-sockets:
+    - Blue
+    upgrade:
+      template: WEAPON_STANDARD
+      max: 10
+    ability:
+      ability1:
+        type: LIGHTNING
+        mode: RIGHT_CLICK
+        cooldown: 7.0
+        damage: 22.0
+        mana: 14.0
+    unbreakable: true
+    hide-flags: true
+FROST_DRAGON_BLADE:
+  base:
+    material: DIAMOND_SWORD
+    name: <gradient:#38BDF8:#E0F2FE>&lTrường Kiếm Băng Long</gradient>
+    tier: EPIC
+    set: FROST_DRAGON
+    required-level: 35
+    attack-damage:
+      base: 34.0
+      scale: 0.6
+      spread: 0.05
+      max-spread: 0.1
+    attack-speed: 1.6
+    critical-strike-chance: 18.0
+    critical-strike-power: 50.0
+    skill-damage: 18.0
+    lore:
+    - '&7Rèn từ nanh Băng Long cổ đại nơi đỉnh Tuyết Sơn.'
+    - '&8Hàn khí lan tỏa theo từng nhát chém.'
+    gem-sockets:
+    - Blue
+    - White
+    upgrade:
+      template: WEAPON_STANDARD
+      max: 12
+    ability:
+      ability1:
+        type: FROST_DRAGON_BREATH
+        mode: RIGHT_CLICK
+        cooldown: 9.0
+        damage: 52.0
+        duration: 80.0
+        mana: 22.0
+        radius: 6.0
     unbreakable: true
     hide-flags: true

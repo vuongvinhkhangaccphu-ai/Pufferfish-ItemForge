@@ -15,8 +15,10 @@ pub use schema::SchemaRegistry;
 pub use tooltip::{parse_mc_line, render_item_tooltip};
 pub use validator::{validate_item, validate_workspace};
 pub use workspace::{
-    delete_item, export_crafting_station_recipe, load_workspace, parse_item_yaml, render_item_yaml,
-    resolve_item_texture, upsert_item, upsert_skill_bundle,
+    delete_item, delete_item_set, delete_item_tier, export_crafting_station_recipe, load_workspace,
+    normalize_cross_os_path, parse_item_yaml, read_active_workspace_state, render_item_yaml,
+    resolve_item_texture, save_lore_format, upsert_item, upsert_item_set, upsert_item_tier,
+    upsert_skill_bundle, write_active_workspace_state,
 };
 
 #[cfg(test)]
@@ -268,5 +270,76 @@ SECOND_BLADE:
             .filter(|i| i.severity == IssueSeverity::Error)
             .collect();
         assert!(errors.is_empty(), "Imported pack should validate cleanly: {:?}", errors);
+    }
+
+    #[test]
+    fn test_set_tier_crud_and_elements_enchants_round_trip() {
+        let dir = setup_temp_workspace();
+        let plugins = dir.path().join("plugins");
+
+        let mut bonuses = IndexMap::new();
+        let mut b2 = IndexMap::new();
+        b2.insert("magic-damage".into(), 18.0);
+        bonuses.insert("2".into(), b2);
+
+        upsert_item_set(
+            &plugins,
+            &ItemSet {
+                id: "FROST_KING".into(),
+                name: "&bBộ Vua Băng".into(),
+                lore_tag: vec!["&bBộ Vua Băng &7({pieces}/4)".into()],
+                bonuses,
+            },
+        )
+        .unwrap();
+
+        upsert_item_tier(
+            &plugins,
+            &ItemTier {
+                id: "ANCIENT".into(),
+                name: "<gradient:#38BDF8:#A855F7>Cổ Đại</gradient>".into(),
+                prefix: "&b".into(),
+            },
+        )
+        .unwrap();
+
+        let ws = load_workspace(&plugins, None).unwrap();
+        assert!(ws.sets.iter().any(|s| s.id == "FROST_KING" && s.bonuses.contains_key("2")));
+        assert!(ws.tiers.iter().any(|t| t.id == "ANCIENT"));
+
+        let mut item = ws.items[0].clone();
+        item.tier = Some("ANCIENT".into());
+        item.set = Some("FROST_KING".into());
+        let mut fire_map = IndexMap::new();
+        fire_map.insert("damage".into(), 22.0);
+        item.elements.insert("fire".into(), fire_map);
+        item.enchants.insert("sharpness".into(), 5);
+        item.perm_effects.insert("SPEED".into(), 1);
+        upsert_item(&plugins, &item).unwrap();
+
+        let ws2 = load_workspace(&plugins, None).unwrap();
+        let reloaded = ws2.items.iter().find(|i| i.id == item.id).unwrap();
+        assert_eq!(reloaded.elements["fire"]["damage"], 22.0);
+        assert_eq!(reloaded.enchants["sharpness"], 5);
+        assert_eq!(reloaded.perm_effects["SPEED"], 1);
+    }
+
+    #[test]
+    fn test_resolve_item_texture_from_zip_archive() {
+        use std::io::Write;
+        let dir = tempdir().unwrap();
+        let zip_path = dir.path().join("pack.zip");
+        let file = fs::File::create(&zip_path).unwrap();
+        let mut zw = zip::ZipWriter::new(file);
+        let opts = zip::write::SimpleFileOptions::default();
+        zw.start_file("assets/minecraft/textures/item/diamond_sword_10401.png", opts)
+            .unwrap();
+        zw.write_all(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A])
+            .unwrap();
+        zw.finish().unwrap();
+
+        let resolved = resolve_item_texture(&zip_path, "DIAMOND_SWORD", Some(10401), None);
+        assert!(resolved.is_some());
+        assert!(resolved.unwrap().starts_with("data:image/png;base64,"));
     }
 }

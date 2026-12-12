@@ -2,6 +2,7 @@ import React from "react";
 import {
   FolderOpen,
   Sword,
+  Layers,
   Sparkles,
   Scale,
   Settings,
@@ -46,6 +47,7 @@ export const Topbar: React.FC<TopbarProps> = ({
 
   const navItems: { id: AppMode; label: string; icon: React.ReactNode }[] = [
     { id: "items", label: t(lang, "modeItems"), icon: <Sword className="w-3.5 h-3.5" /> },
+    { id: "sets", label: t(lang, "modeSets"), icon: <Layers className="w-3.5 h-3.5" /> },
     { id: "skills", label: t(lang, "modeSkills"), icon: <Sparkles className="w-3.5 h-3.5" /> },
     { id: "balance", label: t(lang, "modeBalance"), icon: <Scale className="w-3.5 h-3.5" /> },
     { id: "settings", label: t(lang, "modeSettings"), icon: <Settings className="w-3.5 h-3.5" /> },

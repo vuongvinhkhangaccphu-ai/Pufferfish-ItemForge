@@ -1,7 +1,7 @@
 SOLAR_CHESTPLATE:
   base:
     material: NETHERITE_CHESTPLATE
-    name: '<gradient:#F59E0B:#FBBF24>&lGiáp Ngực Thái Dương</gradient>'
+    name: <gradient:#F59E0B:#FBBF24>&lGiáp Ngực Thái Dương</gradient>
     tier: LEGENDARY
     set: SOLAR_GUARDIAN
     required-level: 45
@@ -10,16 +10,15 @@ SOLAR_CHESTPLATE:
     max-health: 36.0
     defense: 28.0
     lore:
-      - '&7Tỏa ra hào quang bảo vệ chủ nhân trước lửa dữ.'
+    - '&7Tỏa ra hào quang bảo vệ chủ nhân trước lửa dữ.'
     gem-sockets:
-      - Yellow
-      - Green
+    - Yellow
+    - Green
     upgrade:
       template: ARMOR_STANDARD
       max: 15
     unbreakable: true
     hide-flags: true
-
 FROST_ROBE:
   base:
     material: LEATHER_CHESTPLATE
@@ -27,7 +26,7 @@ FROST_ROBE:
     tier: EPIC
     set: FROST_WEAVER
     required-level: 30
-    dye-color: '56 189 248'
+    dye-color: 56 189 248
     armor: 5.0
     max-health: 18.0
     defense: 12.0
@@ -35,6 +34,101 @@ FROST_ROBE:
     mana-regeneration: 4.5
     magic-damage: 18.0
     lore:
-      - '&7Dệt từ tơ băng vĩnh cửu.'
+    - '&7Dệt từ tơ băng vĩnh cửu.'
+    unbreakable: true
+    hide-flags: true
+FROST_DRAGON_CHESTPLATE:
+  base:
+    material: DIAMOND_CHESTPLATE
+    name: <gradient:#38BDF8:#BAE6FD>&lÁo Giáp Băng Long</gradient>
+    tier: EPIC
+    set: FROST_DRAGON
+    required-level: 35
+    armor: 8.0
+    armor-toughness: 3.0
+    damage-reduction: 4.0
+    defense: 20.0
+    max-health: 26.0
+    lore:
+    - '&7Kết tinh từ vảy Băng Long bất hoại, kháng cự băng giá cực hạn.'
+    - '&8Bảo hộ người mặc giữa bão tuyết vĩnh cửu.'
+    gem-sockets:
+    - Blue
+    - Green
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 12
+    unbreakable: true
+    hide-flags: true
+FROST_DRAGON_LEGGINGS:
+  base:
+    material: DIAMOND_LEGGINGS
+    name: <gradient:#38BDF8:#BAE6FD>&lQuần Giáp Băng Long</gradient>
+    tier: EPIC
+    set: FROST_DRAGON
+    required-level: 35
+    armor: 6.0
+    armor-toughness: 2.0
+    damage-reduction: 3.0
+    defense: 18.0
+    max-health: 24.0
+    skill-damage: 5.0
+    lore:
+    - '&7Ghép từ phiến vảy Băng Long dẻo dai, vững chãi trong giao tranh.'
+    - '&8Dẫn truyền hàn khí gia tăng uy lực kỹ năng.'
+    gem-sockets:
+    - Blue
+    - Green
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 12
+    unbreakable: true
+    hide-flags: true
+FROST_DRAGON_BOOTS:
+  base:
+    material: DIAMOND_BOOTS
+    name: <gradient:#38BDF8:#BAE6FD>&lGiày Giáp Băng Long</gradient>
+    tier: EPIC
+    set: FROST_DRAGON
+    required-level: 35
+    armor: 4.0
+    armor-toughness: 2.0
+    damage-reduction: 2.0
+    defense: 15.0
+    max-health: 22.0
+    movement-speed: 0.02
+    skill-damage: 6.0
+    lore:
+    - '&7Đúc từ móng vuốt Băng Long, lướt nhẹ trên mặt băng giá.'
+    - '&8Tăng tốc di chuyển và sức mạnh hàn khí.'
+    gem-sockets:
+    - Blue
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 12
+    unbreakable: true
+    hide-flags: true
+FROST_DRAGON_HELMET:
+  base:
+    material: DIAMOND_HELMET
+    name: <gradient:#38BDF8:#BAE6FD>&lNón Giáp Băng Long</gradient>
+    tier: EPIC
+    set: FROST_DRAGON
+    required-level: 35
+    armor: 4.0
+    armor-toughness: 2.0
+    cooldown-reduction: 5.0
+    damage-reduction: 2.0
+    defense: 16.0
+    max-health: 22.0
+    skill-damage: 6.0
+    lore:
+    - '&7Chế tác từ sừng Băng Long cổ đại, kết tụ tinh hoa hàn băng.'
+    - '&8Giúp tâm trí minh mẫn, rút ngắn hồi chiêu kỹ năng.'
+    gem-sockets:
+    - Blue
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 12
     unbreakable: true
     hide-flags: true
