@@ -46,7 +46,7 @@ AZURE_BLADE:
 SOLAR_GREATSWORD:
   base:
     material: NETHERITE_SWORD
-    name: <gradient:#F59E0B:#EF4444>&lĐại Kiếm Thái Dương</gradient>
+    name: <bold><gradient:#F59E0B:#EF4444>Đại Kiếm Thái Dương</gradient></bold>
     tier: LEGENDARY
     set: SOLAR_GUARDIAN
     required-level: 45
@@ -87,7 +87,7 @@ SOLAR_GREATSWORD:
 OVERPOWERED_TEST_BLADE:
   base:
     material: NETHERITE_SWORD
-    name: <gradient:#F43F5E:#A855F7>&lKiếm Hỗn Mang (Outlier)</gradient>
+    name: <bold><gradient:#F43F5E:#A855F7>Kiếm Hỗn Mang (Outlier)</gradient></bold>
     tier: MYTHIC
     required-level: 50
     attack-damage: 145.0
@@ -101,7 +101,7 @@ OVERPOWERED_TEST_BLADE:
 STORMGLASS_SABER:
   base:
     material: DIAMOND_SWORD
-    name: <gradient:#38BDF8:#6366F1>&lKiếm Thủy Tinh Bão Tố</gradient>
+    name: <bold><gradient:#38BDF8:#6366F1>Kiếm Thủy Tinh Bão Tố</gradient></bold>
     tier: RARE
     required-level: 20
     required-class:
@@ -137,7 +137,7 @@ STORMGLASS_SABER:
 FROST_DRAGON_BLADE:
   base:
     material: DIAMOND_SWORD
-    name: <gradient:#38BDF8:#E0F2FE>&lTrường Kiếm Băng Long</gradient>
+    name: <bold><gradient:#38BDF8:#E0F2FE>Trường Kiếm Băng Long</gradient></bold>
     tier: EPIC
     set: FROST_DRAGON
     required-level: 35
@@ -168,5 +168,43 @@ FROST_DRAGON_BLADE:
         duration: 80.0
         mana: 22.0
         radius: 6.0
+    unbreakable: true
+    hide-flags: true
+SNOW_TEMPEST_BLADE:
+  base:
+    material: DIAMOND_SWORD
+    name: <bold><gradient:#F8FAFC:#38BDF8>Tuyết Phong Kiếm</gradient></bold>
+    tier: LEGENDARY
+    set: SNOW_TEMPEST
+    required-level: 40
+    attack-damage:
+      base: 44.0
+      scale: 0.7
+      spread: 0.05
+      max-spread: 0.1
+    attack-speed: 1.65
+    cooldown-reduction: 5.0
+    critical-strike-chance: 20.0
+    critical-strike-power: 55.0
+    skill-damage: 22.0
+    lore:
+    - '&7Rèn từ lõi tuyết vĩnh cửu trên đỉnh Cực Hàn.'
+    - '&8Mỗi nhát chém gọi về gió tuyết rít gào.'
+    gem-sockets:
+    - White
+    - Blue
+    upgrade:
+      template: WEAPON_STANDARD
+      max: 15
+    ability:
+      ability1:
+        type: BLIZZARD_TEMPEST
+        mode: RIGHT_CLICK
+        cooldown: 10.0
+        damage: 26.0
+        duration: 60.0
+        mana: 28.0
+        radius: 7.0
+        shield: 12.0
     unbreakable: true
     hide-flags: true

@@ -17,10 +17,21 @@ pub fn render_item_tooltip(
             raw_lines.push(tpl.clone());
         }
     } else {
+        let mut rendered_stat_keys = std::collections::HashSet::new();
         for tpl in &ws.lore_format {
+            let trimmed = tpl.trim();
+            if trimmed.starts_with('{') && trimmed.ends_with('}') && !trimmed[1..trimmed.len() - 1].contains('{') {
+                rendered_stat_keys.insert(trimmed[1..trimmed.len() - 1].to_string());
+            }
             let expanded = expand_lore_template_line(tpl, item, ws);
             for line in expanded {
                 raw_lines.push(line);
+            }
+        }
+        // Render any remaining numeric stats present on the item that aren't explicitly listed in lore-format.yml
+        for (k, v) in &item.numeric_stats {
+            if !rendered_stat_keys.contains(k) {
+                raw_lines.push(format_stat_lore_line(k, &v.format_display(), ws));
             }
         }
         // Append Elements, Enchantments, and Permanent Effects if not explicitly handled in lore-format
@@ -456,18 +467,21 @@ fn expand_gradients(input: &str) -> String {
                 return inner.to_string();
             }
 
-            // Collect visible characters while preserving inline &l/&o format codes
+            // Collect visible characters while preserving inline MiniMessage tags (`<bold>`, `</bold>`, ...)
             let chars: Vec<char> = inner.chars().collect();
             let mut tokens: Vec<(bool, String)> = Vec::new();
             let mut idx = 0;
             while idx < chars.len() {
-                if (chars[idx] == '&' || chars[idx] == '§') && idx + 1 < chars.len() {
-                    tokens.push((false, format!("{}{}", chars[idx], chars[idx + 1])));
-                    idx += 2;
-                } else {
-                    tokens.push((true, chars[idx].to_string()));
-                    idx += 1;
+                if chars[idx] == '<' {
+                    if let Some(end_rel) = chars[idx + 1..].iter().position(|&c| c == '>') {
+                        let tag: String = chars[idx..=idx + 1 + end_rel].iter().collect();
+                        tokens.push((false, tag));
+                        idx += end_rel + 2;
+                        continue;
+                    }
                 }
+                tokens.push((true, chars[idx].to_string()));
+                idx += 1;
             }
             let visible_count = tokens.iter().filter(|(vis, _)| *vis).count().max(1);
             let mut out = String::new();

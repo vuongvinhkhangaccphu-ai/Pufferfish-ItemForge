@@ -1,0 +1,14 @@
+BLIZZARD_TEMPEST:
+  mythicmobs-skill-id: BlizzardTempest
+  name: Bão Tuyết Cực Hàn
+  modifiers:
+  - damage
+  - radius
+  - duration
+  - shield
+  - cooldown
+  - mana
+  lore:
+  - '&7Triệu hồi cơn bão tuyết quét 3 đợt trong bán kính &b<modifier.radius>m&7,'
+  - '&7mỗi đợt gây &b<modifier.damage> &7sát thương, hút nhẹ và làm chậm kẻ địch'
+  - '&7trong &b<modifier.duration> &7tick, đồng thời tạo khiên tuyết &f+<modifier.shield>&7.'

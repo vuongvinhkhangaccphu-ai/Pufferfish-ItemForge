@@ -596,7 +596,7 @@ fn embedded_mechanics() -> Vec<MythicEntrySchema> {
     vec![
         me("damage", "damage{a=<modifier.damage>;ia=false}", "Deals damage to target entities."),
         me("heal", "heal{a=<modifier.heal>}", "Heals target entities."),
-        me("potion", "potion{type=SLOW;duration=80;level=2}", "Applies a potion effect."),
+        me("potion", "potion{type=SLOWNESS;duration=80;level=2}", "Applies a potion effect (1.20.5+/1.21+ uses SLOWNESS)."),
         me("velocity", "velocity{m=add;x=0;y=0.8;z=0}", "Applies velocity/knockback vector."),
         me("sound", "sound{s=entity.blaze.shoot;v=1.0;p=1.0}", "Plays a Minecraft sound effect."),
         me("particles", "particles{particle=flame;amount=20;hS=0.5;vS=0.5;speed=0.05}", "Spawns particles at target."),

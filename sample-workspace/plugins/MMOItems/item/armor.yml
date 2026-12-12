@@ -1,7 +1,7 @@
 SOLAR_CHESTPLATE:
   base:
     material: NETHERITE_CHESTPLATE
-    name: <gradient:#F59E0B:#FBBF24>&lGiáp Ngực Thái Dương</gradient>
+    name: <bold><gradient:#F59E0B:#FBBF24>Giáp Ngực Thái Dương</gradient></bold>
     tier: LEGENDARY
     set: SOLAR_GUARDIAN
     required-level: 45
@@ -40,7 +40,7 @@ FROST_ROBE:
 FROST_DRAGON_CHESTPLATE:
   base:
     material: DIAMOND_CHESTPLATE
-    name: <gradient:#38BDF8:#BAE6FD>&lÁo Giáp Băng Long</gradient>
+    name: <bold><gradient:#38BDF8:#BAE6FD>Áo Giáp Băng Long</gradient></bold>
     tier: EPIC
     set: FROST_DRAGON
     required-level: 35
@@ -63,7 +63,7 @@ FROST_DRAGON_CHESTPLATE:
 FROST_DRAGON_LEGGINGS:
   base:
     material: DIAMOND_LEGGINGS
-    name: <gradient:#38BDF8:#BAE6FD>&lQuần Giáp Băng Long</gradient>
+    name: <bold><gradient:#38BDF8:#BAE6FD>Quần Giáp Băng Long</gradient></bold>
     tier: EPIC
     set: FROST_DRAGON
     required-level: 35
@@ -87,7 +87,7 @@ FROST_DRAGON_LEGGINGS:
 FROST_DRAGON_BOOTS:
   base:
     material: DIAMOND_BOOTS
-    name: <gradient:#38BDF8:#BAE6FD>&lGiày Giáp Băng Long</gradient>
+    name: <bold><gradient:#38BDF8:#BAE6FD>Giày Giáp Băng Long</gradient></bold>
     tier: EPIC
     set: FROST_DRAGON
     required-level: 35
@@ -111,7 +111,7 @@ FROST_DRAGON_BOOTS:
 FROST_DRAGON_HELMET:
   base:
     material: DIAMOND_HELMET
-    name: <gradient:#38BDF8:#BAE6FD>&lNón Giáp Băng Long</gradient>
+    name: <bold><gradient:#38BDF8:#BAE6FD>Nón Giáp Băng Long</gradient></bold>
     tier: EPIC
     set: FROST_DRAGON
     required-level: 35
@@ -130,5 +130,84 @@ FROST_DRAGON_HELMET:
     upgrade:
       template: ARMOR_STANDARD
       max: 12
+    unbreakable: true
+    hide-flags: true
+SNOW_TEMPEST_HELMET:
+  base:
+    material: LEATHER_HELMET
+    name: <bold><gradient:#F8FAFC:#7DD3FC>Nón Tuyết Phong</gradient></bold>
+    tier: LEGENDARY
+    set: SNOW_TEMPEST
+    required-level: 40
+    dye-color: 224 242 254
+    armor: 5.0
+    armor-toughness: 2.0
+    cooldown-reduction: 6.0
+    damage-reduction: 3.0
+    defense: 20.0
+    max-health: 26.0
+    max-mana: 25.0
+    skill-damage: 12.0
+    lore:
+    - '&7Dệt từ lông thú vùng cực và tinh thể tuyết nguyên chất.'
+    - '&8Giữ tâm trí tĩnh lặng giữa cơn bão tuyết dữ dội.'
+    gem-sockets:
+    - White
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 15
+    unbreakable: true
+    hide-flags: true
+SNOW_TEMPEST_CHESTPLATE:
+  base:
+    material: LEATHER_CHESTPLATE
+    name: <bold><gradient:#F8FAFC:#7DD3FC>Áo Giáp Tuyết Phong</gradient></bold>
+    tier: LEGENDARY
+    set: SNOW_TEMPEST
+    required-level: 40
+    dye-color: 224 242 254
+    armor: 9.0
+    armor-toughness: 4.0
+    damage-reduction: 5.0
+    defense: 26.0
+    health-regeneration: 1.5
+    knockback-resistance: 15.0
+    max-health: 34.0
+    lore:
+    - '&7Kết tinh từ tầng băng tuyết nghìn năm bất hoại.'
+    - '&8Lớp hàn khí bao bọc thân thể, hóa giải xung lực kẻ thù.'
+    gem-sockets:
+    - White
+    - Blue
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 15
+    unbreakable: true
+    hide-flags: true
+SNOW_TEMPEST_LEGGINGS:
+  base:
+    material: LEATHER_LEGGINGS
+    name: <bold><gradient:#F8FAFC:#7DD3FC>Quần Giáp Tuyết Phong</gradient></bold>
+    tier: LEGENDARY
+    set: SNOW_TEMPEST
+    required-level: 40
+    dye-color: 224 242 254
+    armor: 7.0
+    armor-toughness: 3.0
+    damage-reduction: 4.0
+    defense: 23.0
+    knockback-resistance: 10.0
+    mana-regeneration: 3.0
+    max-health: 30.0
+    skill-damage: 8.0
+    lore:
+    - '&7Gia cố bằng vảy sương giá, vững bước giữa trời tuyết trắng.'
+    - '&8Dẫn truyền tuyết lực nuôi dưỡng kỹ năng bão tuyết.'
+    gem-sockets:
+    - White
+    - Green
+    upgrade:
+      template: ARMOR_STANDARD
+      max: 15
     unbreakable: true
     hide-flags: true

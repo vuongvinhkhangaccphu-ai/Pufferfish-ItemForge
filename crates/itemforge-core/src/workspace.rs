@@ -714,26 +714,32 @@ pub fn upsert_skill_bundle(plugins_dir: &Path, input: &SkillBundleInput) -> Resu
     let mm_yaml = serde_yaml::to_string(&YamlValue::Mapping(mm_root))?;
     fs::write(&mm_file, &mm_yaml)?;
 
-    // 2. Write MythicLib Skill Wrapper YAML
-    let mut ml_root = Mapping::new();
-    ml_root.insert(
-        YamlValue::String("name".into()),
-        YamlValue::String(input.display_name.clone()),
-    );
-    ml_root.insert(
+    // 2. Write MythicLib Skill Wrapper YAML (official MythicLib 1.6+ section format: `<SKILL_ID>: { ... }`)
+    let canonical_ml_id = input.skill_id.trim().to_uppercase().replace('-', "_");
+    let mut ml_body = Mapping::new();
+    ml_body.insert(
         YamlValue::String("mythicmobs-skill-id".into()),
         YamlValue::String(input.mythicmobs_skill_id.clone()),
     );
-    ml_root.insert(
+    ml_body.insert(
+        YamlValue::String("name".into()),
+        YamlValue::String(input.display_name.clone()),
+    );
+    ml_body.insert(
         YamlValue::String("modifiers".into()),
         YamlValue::Sequence(input.modifiers.iter().cloned().map(YamlValue::String).collect()),
     );
     if !input.lore.is_empty() {
-        ml_root.insert(
+        ml_body.insert(
             YamlValue::String("lore".into()),
             YamlValue::Sequence(input.lore.iter().cloned().map(YamlValue::String).collect()),
         );
     }
+    let mut ml_root = Mapping::new();
+    ml_root.insert(
+        YamlValue::String(canonical_ml_id.clone()),
+        YamlValue::Mapping(ml_body),
+    );
     let ml_yaml = serde_yaml::to_string(&YamlValue::Mapping(ml_root))?;
     fs::write(&ml_file, &ml_yaml)?;
 
@@ -1385,38 +1391,20 @@ fn load_mythiclib_skills(dir: &Path) -> Vec<MythicLibSkill> {
     if !dir.exists() {
         return out;
     }
-    for entry in WalkDir::new(dir).max_depth(3).into_iter().filter_map(|e| e.ok()) {
-        if !entry.file_type().is_file() {
-            continue;
-        }
-        let path = entry.path();
-        if !path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(|e| e.eq_ignore_ascii_case("yml") || e.eq_ignore_ascii_case("yaml"))
-            .unwrap_or(false)
-        {
-            continue;
-        }
-        let Ok(content) = fs::read_to_string(path) else {
-            continue;
-        };
-        let Ok(YamlValue::Mapping(map)) = serde_yaml::from_str::<YamlValue>(&content) else {
-            continue;
-        };
-        let stem = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("skill");
-        let id = stem.to_uppercase().replace('-', "_");
+    let parse_ml_section = |id: String, file_name: String, map: &Mapping, raw_yaml: String| -> MythicLibSkill {
         let name = map
             .get(YamlValue::String("name".into()))
             .and_then(|x| x.as_str())
-            .unwrap_or(stem)
+            .unwrap_or(&id)
             .to_string();
         let mm_id = map
             .get(YamlValue::String("mythicmobs-skill-id".into()))
             .and_then(|x| x.as_str())
+            .or_else(|| {
+                map.get(YamlValue::String("source".into()))
+                    .and_then(|x| x.as_str())
+                    .and_then(|s| s.strip_prefix("mythicmobs:"))
+            })
             .unwrap_or("")
             .to_string();
         let modifiers = map
@@ -1437,19 +1425,74 @@ fn load_mythiclib_skills(dir: &Path) -> Vec<MythicLibSkill> {
                     .collect()
             })
             .unwrap_or_default();
-        out.push(MythicLibSkill {
+        MythicLibSkill {
             id,
-            file_name: path
-                .file_name()
-                .and_then(|s| s.to_str())
-                .unwrap_or("")
-                .to_string(),
+            file_name,
             name,
             mythicmobs_skill_id: mm_id,
             modifiers,
             lore,
-            raw_yaml: content,
-        });
+            raw_yaml,
+        }
+    };
+
+    for entry in WalkDir::new(dir).max_depth(3).into_iter().filter_map(|e| e.ok()) {
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let path = entry.path();
+        if !path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("yml") || e.eq_ignore_ascii_case("yaml"))
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let Ok(content) = fs::read_to_string(path) else {
+            continue;
+        };
+        let Ok(YamlValue::Mapping(map)) = serde_yaml::from_str::<YamlValue>(&content) else {
+            continue;
+        };
+        let file_name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_string();
+        let stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("skill");
+
+        // Support BOTH official MythicLib section format (`SKILL_ID: { mythicmobs-skill-id: ... }`)
+        // AND legacy flat root format (`mythicmobs-skill-id: ...`)
+        let is_flat = map.contains_key(YamlValue::String("mythicmobs-skill-id".into()))
+            || map.contains_key(YamlValue::String("source".into()));
+
+        if is_flat {
+            let id = stem.to_uppercase().replace('-', "_");
+            out.push(parse_ml_section(id, file_name, &map, content));
+        } else {
+            for (k, v) in &map {
+                let Some(skill_key) = k.as_str() else { continue };
+                if skill_key == "extra-skills" {
+                    continue;
+                }
+                if let Some(sub_map) = v.as_mapping() {
+                    let mut single = Mapping::new();
+                    single.insert(YamlValue::String(skill_key.to_string()), v.clone());
+                    let single_yaml = serde_yaml::to_string(&YamlValue::Mapping(single))
+                        .unwrap_or_else(|_| content.clone());
+                    out.push(parse_ml_section(
+                        skill_key.to_uppercase().replace('-', "_"),
+                        file_name.clone(),
+                        sub_map,
+                        single_yaml,
+                    ));
+                }
+            }
+        }
     }
     out.sort_by(|a, b| a.id.cmp(&b.id));
     out

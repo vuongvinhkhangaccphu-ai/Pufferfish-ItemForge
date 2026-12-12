@@ -1,0 +1,24 @@
+BlizzardTempest:
+  Cooldown: <modifier.cooldown>
+  Skills:
+  - sound{s=entity.phantom.flap;v=1.0;p=0.6} @Self
+  - sound{s=block.powder_snow.break;v=1.2;p=0.8} @Self
+  - shield{amount=<modifier.shield>;duration=80} @Self
+  - particlering{particle=snowflake;radius=<modifier.radius>;points=40;amount=4;hS=0.2;vS=0.4} @Self
+  - particles{particle=snowflake;amount=48;hS=3.0;vS=2.4;speed=0.06} @Self
+  - particles{particle=cloud;amount=20;hS=2.5;vS=1.5;speed=0.04} @Self
+  - pull{velocity=4} @EIR{r=<modifier.radius>}
+  - damage{a=<modifier.damage>;ia=false} @EIR{r=<modifier.radius>}
+  - potion{type=SLOWNESS;duration=<modifier.duration>;level=2} @EIR{r=<modifier.radius>}
+  - delay 20
+  - sound{s=block.powder_snow.break;v=1.0;p=1.0} @Self
+  - particlering{particle=snowflake;radius=<modifier.radius>;points=36;amount=4;hS=0.3;vS=0.6} @Self
+  - particles{particle=snowflake;amount=44;hS=3.0;vS=2.4;speed=0.07} @Self
+  - damage{a=<modifier.damage>;ia=false} @EIR{r=<modifier.radius>}
+  - potion{type=SLOWNESS;duration=<modifier.duration>;level=2} @EIR{r=<modifier.radius>}
+  - delay 20
+  - sound{s=block.glass.break;v=1.0;p=1.1} @Self
+  - particlering{particle=snowflake;radius=<modifier.radius>;points=44;amount=5;hS=0.2;vS=0.5} @Self
+  - particles{particle=snowflake;amount=56;hS=3.2;vS=2.6;speed=0.08} @Self
+  - damage{a=<modifier.damage>;ia=false} @EIR{r=<modifier.radius>}
+  - potion{type=SLOWNESS;duration=<modifier.duration>;level=3} @EIR{r=<modifier.radius>}

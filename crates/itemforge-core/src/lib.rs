@@ -113,7 +113,7 @@ SECOND_BLADE:
         let plugins = dir.path().join("plugins");
         let ws = load_workspace(&plugins, None).unwrap();
         let mut item = ws.items.iter().find(|i| i.id == "SECOND_BLADE").unwrap().clone();
-        item.name = "<gradient:#F59E0B:#EF4444>&lSolar Blade</gradient>".into();
+        item.name = "<bold><gradient:#F59E0B:#EF4444>Solar Blade</gradient></bold>".into();
         item.lore = vec!["&#10B981Forged in &eFire".into()];
 
         let rendered = render_item_tooltip(&item, &ws, false);
@@ -159,6 +159,7 @@ SECOND_BLADE:
         let mut bad_item = ws.items[0].clone();
         bad_item.id = "BROKEN_ITEM".into();
         bad_item.material = "NOT_A_REAL_SWORD".into();
+        bad_item.name = "<gradient:#F59E0B:#EF4444>&lBad Mix</gradient>".into();
         bad_item.numeric_stats.insert("atack-damge".into(), NumericStat::Fixed(10.0));
         bad_item.abilities.push(ItemAbility {
             id: "ab1".into(),
@@ -175,6 +176,7 @@ SECOND_BLADE:
         assert!(codes.contains(&"INVALID_ABILITY_TRIGGER"));
         assert!(codes.contains(&"UNKNOWN_ABILITY_SKILL"));
         assert!(codes.contains(&"UNDECLARED_SKILL_MODIFIER"));
+        assert!(codes.contains(&"LEGACY_CODE_IN_MINIMESSAGE"));
     }
 
     #[test]
@@ -209,6 +211,11 @@ SECOND_BLADE:
 
         let res = upsert_skill_bundle(&plugins, &bundle).unwrap();
         assert!(res.attached_item_file.is_some());
+        assert!(
+            res.mythiclib_skill.raw_yaml.starts_with("DRAGON_SLASH:"),
+            "MythicLib skill file must wrap config under <SKILL_ID>: root section, got:\n{}",
+            res.mythiclib_skill.raw_yaml
+        );
 
         let ws = load_workspace(&plugins, None).unwrap();
         let mut schema = SchemaRegistry::embedded();

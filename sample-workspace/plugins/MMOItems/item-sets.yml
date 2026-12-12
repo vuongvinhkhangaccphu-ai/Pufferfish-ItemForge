@@ -1,10 +1,10 @@
 SOLAR_GUARDIAN:
   name: '&6Bộ Hộ Vệ Thái Dương'
   lore-tag:
-    - '&8&m------------------------'
-    - '&6Bộ Hộ Vệ Thái Dương &7({pieces}/4)'
-    - '&7(2) &e+15% Sát thương kỹ năng'
-    - '&7(4) &e+20 Máu tối đa & Kháng lửa'
+  - '&8&m------------------------'
+  - '&6Bộ Hộ Vệ Thái Dương &7(4 món)'
+  - '&7(2) &e+15% Sát thương kỹ năng'
+  - '&7(4) &e+20 Máu tối đa & Kháng lửa'
   bonuses:
     '2':
       skill-damage: 15
@@ -14,20 +14,20 @@ SOLAR_GUARDIAN:
 FROST_WEAVER:
   name: '&bBộ Pháp Sư Băng Giá'
   lore-tag:
-    - '&8&m------------------------'
-    - '&bBộ Pháp Sư Băng Giá &7({pieces}/3)'
-    - '&7(2) &b+25 Năng lượng tối đa'
+  - '&8&m------------------------'
+  - '&bBộ Pháp Sư Băng Giá &7(3 món)'
+  - '&7(2) &b+25 Năng lượng tối đa'
   bonuses:
     '2':
       max-mana: 25
 FROST_DRAGON:
-  name: '<gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient>'
+  name: <gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient>
   lore-tag:
-    - '&8&m------------------------'
-    - '<gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient> &7({pieces}/5)'
-    - '&7(2) &b+10% Sát thương kỹ năng & +8 Phòng thủ'
-    - '&7(4) &b+24 Máu tối đa & +8% Giảm hồi chiêu'
-    - '&7(5) &b+15% Chí mạng kỹ năng & +30 Năng lượng tối đa'
+  - '&8&m------------------------'
+  - <gradient:#38BDF8:#E0F2FE>Bộ Băng Long</gradient> &7(5 món)
+  - '&7(2) &b+10% Sát thương kỹ năng & +8 Phòng thủ'
+  - '&7(4) &b+24 Máu tối đa & +8% Giảm hồi chiêu'
+  - '&7(5) &b+15% Chí mạng kỹ năng & +30 Năng lượng tối đa'
   bonuses:
     '2':
       skill-damage: 10
@@ -38,3 +38,21 @@ FROST_DRAGON:
     '5':
       skill-critical-strike-chance: 15
       max-mana: 30
+SNOW_TEMPEST:
+  name: <gradient:#F8FAFC:#7DD3FC>Bộ Tuyết Phong</gradient>
+  lore-tag:
+  - '&8&m------------------------'
+  - <gradient:#F8FAFC:#7DD3FC>Bộ Tuyết Phong</gradient> &7(4 món)
+  - '&7(2) &b+12% Sát thương kỹ năng & +20 Năng lượng tối đa'
+  - '&7(3) &b+10% Giảm hồi chiêu & +10 Phòng thủ'
+  - '&7(4) &b+28 Máu tối đa & +15% Chí mạng kỹ năng'
+  bonuses:
+    '2':
+      max-mana: 20.0
+      skill-damage: 12.0
+    '3':
+      cooldown-reduction: 10.0
+      defense: 10.0
+    '4':
+      max-health: 28.0
+      skill-critical-strike-chance: 15.0

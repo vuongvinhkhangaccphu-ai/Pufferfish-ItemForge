@@ -139,10 +139,12 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
 
   const applyGradientPreset = (start: string, end: string) => {
     const plain = item.name
+      .replace(/<\/?bold>/gi, "")
+      .replace(/<\/?b>/gi, "")
       .replace(/<gradient:[^>]+>/gi, "")
       .replace(/<\/gradient>/gi, "")
-      .replace(/&[0-9a-f]/gi, "");
-    update({ name: `<gradient:${start}:${end}>${plain || item.id}</gradient>` });
+      .replace(/&[0-9a-flmno kr]/gi, "");
+    update({ name: `<bold><gradient:${start}:${end}>${plain || item.id}</gradient></bold>` });
   };
 
   const handleYamlChange = async (text: string) => {

@@ -43,7 +43,7 @@ export const SetTierStudio: React.FC<SetTierStudioProps> = ({
         name: "&6Bộ Trang Bị Mới",
         lore_tag: [
           "&8&m------------------------",
-          "&6Bộ Trang Bị Mới &7({pieces}/4)",
+          "&6Bộ Trang Bị Mới &7(4 món)",
           "&7(2) &e+15% Sát thương kỹ năng",
         ],
         bonuses: { "2": { "skill-damage": 15 } },
@@ -143,7 +143,7 @@ export const SetTierStudio: React.FC<SetTierStudioProps> = ({
                     name: "&6Bộ Trang Bị Mới",
                     lore_tag: [
                       "&8&m------------------------",
-                      "&6Bộ Trang Bị Mới &7({pieces}/4)",
+                      "&6Bộ Trang Bị Mới &7(4 món)",
                       "&7(2) &e+15% Sát thương kỹ năng",
                     ],
                     bonuses: { "2": { "skill-damage": 15 } },
@@ -229,7 +229,7 @@ export const SetTierStudio: React.FC<SetTierStudioProps> = ({
 
             <div className="bg-[#151C2C] border border-[#1E293B] rounded-md p-3 space-y-2">
               <label className="block text-[11px] text-slate-400">
-                Lore Tag (hiển thị trong Tooltip, dùng <code>{"{pieces}"}</code> cho số mảnh đang mặc)
+                Lore Tag (hiển thị tĩnh trong Tooltip bộ trang bị MMOItems)
               </label>
               <textarea
                 rows={4}

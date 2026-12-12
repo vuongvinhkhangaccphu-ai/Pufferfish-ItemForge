@@ -395,8 +395,9 @@ fn check_minimessage_tags(
     item: &ItemDocument,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let open_grad = text.to_lowercase().matches("<gradient:").count();
-    let close_grad = text.to_lowercase().matches("</gradient>").count();
+    let lower = text.to_lowercase();
+    let open_grad = lower.matches("<gradient:").count();
+    let close_grad = lower.matches("</gradient>").count();
     if open_grad != close_grad {
         issues.push(ValidationIssue {
             severity: IssueSeverity::Error,
@@ -412,5 +413,28 @@ fn check_minimessage_tags(
             field: Some(field.to_string()),
             suggestions: vec!["Đóng đủ thẻ </gradient>".into()],
         });
+    }
+
+    // Paper 1.20.5+/1.21.4 MiniMessage does NOT parse legacy `&l`/`&o` inside `<gradient:...>`
+    if open_grad > 0 {
+        let legacy_inside = ["&l", "&o", "&n", "&m", "&k", "&r"]
+            .iter()
+            .any(|code| lower.contains(code));
+        if legacy_inside {
+            issues.push(ValidationIssue {
+                severity: IssueSeverity::Error,
+                code: "LEGACY_CODE_IN_MINIMESSAGE".into(),
+                message: format!(
+                    "Không được trộn mã legacy (&l/&o/...) bên trong thẻ MiniMessage <gradient> tại '{}' (trong game 1.21+ sẽ hiện nguyên chữ '&l')",
+                    field
+                ),
+                file: file.to_string(),
+                item_type: Some(item.item_type.clone()),
+                item_id: Some(item.id.clone()),
+                skill_id: None,
+                field: Some(field.to_string()),
+                suggestions: vec!["Dùng <bold><gradient:#A:#B>Tên</gradient></bold> thay cho &l".into()],
+            });
+        }
     }
 }

@@ -259,8 +259,9 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
             for (String fileName : mlSkills.getKeys(false)) {
                 String content = mlSkills.getString(fileName);
                 if (content != null) {
+                    String normalized = ensureMythicLibSectionFormat(fileName, content);
                     File target = new File(pluginsDir, "MythicLib/skill/" + fileName);
-                    writeRawWithBackup(target, content, backupDir, "MythicLib/skill/" + fileName);
+                    writeRawWithBackup(target, normalized, backupDir, "MythicLib/skill/" + fileName);
                     stats.mlSkills++;
                 }
             }
@@ -319,7 +320,32 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
     }
 
     /**
-     * Reloads plugins in strict dependency order: MythicMobs -> MythicLib -> MMOItems.
+     * Ensures MythicLib skill YAML uses official `<SKILL_ID>:` root section format.
+     * If an older flat file (`mythicmobs-skill-id:` at root) is encountered, wraps it automatically.
+     */
+    private String ensureMythicLibSectionFormat(String fileName, String content) {
+        String trimmed = content.trim();
+        boolean looksFlat = trimmed.startsWith("mythicmobs-skill-id:")
+                || trimmed.startsWith("name:")
+                || trimmed.startsWith("modifiers:")
+                || trimmed.startsWith("source:");
+        if (!looksFlat) {
+            return content;
+        }
+        String stem = fileName.replaceAll("\\.(yml|yaml)$", "")
+                .toUpperCase(Locale.ROOT)
+                .replace('-', '_');
+        StringBuilder sb = new StringBuilder();
+        sb.append(stem).append(":\n");
+        for (String line : content.split("\\r?\\n")) {
+            sb.append("  ").append(line).append("\n");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Reloads plugins in strict dependency order:
+     * MythicMobs -> MythicLib -> MMOItems skills -> MMOItems items.
      */
     private void scheduleOrderedReload(CommandSender sender) {
         PluginManager pm = Bukkit.getPluginManager();
@@ -328,21 +354,26 @@ public final class ItemForgeSyncPlugin extends JavaPlugin implements TabComplete
         if (pm.isPluginEnabled("MythicMobs")) {
             Bukkit.getScheduler().runTaskLater(this, () -> {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mm reload");
-                sender.sendMessage(PREFIX + ChatColor.AQUA + "[1/3] Reloaded MythicMobs.");
+                sender.sendMessage(PREFIX + ChatColor.AQUA + "[1/4] Reloaded MythicMobs.");
             }, delay);
-            delay += 20L;
+            delay += 25L;
         }
         if (pm.isPluginEnabled("MythicLib")) {
             Bukkit.getScheduler().runTaskLater(this, () -> {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ml reload");
-                sender.sendMessage(PREFIX + ChatColor.AQUA + "[2/3] Reloaded MythicLib.");
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mythiclib reload");
+                sender.sendMessage(PREFIX + ChatColor.AQUA + "[2/4] Reloaded MythicLib.");
             }, delay);
-            delay += 20L;
+            delay += 25L;
         }
         if (pm.isPluginEnabled("MMOItems")) {
             Bukkit.getScheduler().runTaskLater(this, () -> {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mi reload skills");
+                sender.sendMessage(PREFIX + ChatColor.AQUA + "[3/4] Reloaded MMOItems skills.");
+            }, delay);
+            delay += 25L;
+            Bukkit.getScheduler().runTaskLater(this, () -> {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mi reload");
-                sender.sendMessage(PREFIX + ChatColor.GREEN + "[3/3] Reloaded MMOItems. Ready in-game!");
+                sender.sendMessage(PREFIX + ChatColor.GREEN + "[4/4] Reloaded MMOItems. Ready in-game!");
             }, delay);
         }
     }

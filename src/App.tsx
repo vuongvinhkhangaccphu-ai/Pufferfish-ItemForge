@@ -191,7 +191,7 @@ export const App: React.FC = () => {
       item_type: itemType,
       source_file: "",
       material: itemType === "ARMOR" ? "DIAMOND_CHESTPLATE" : itemType === "BOW" ? "BOW" : "DIAMOND_SWORD",
-      name: `<gradient:#F59E0B:#FDE047>&l${id}</gradient>`,
+      name: `<bold><gradient:#F59E0B:#FDE047>${id}</gradient></bold>`,
       tier: bundle?.workspace.tiers[0]?.id || "COMMON",
       set: initialSet ?? null,
       lore: ["&7Vật phẩm mới tạo từ PufferFish ItemForge."],
