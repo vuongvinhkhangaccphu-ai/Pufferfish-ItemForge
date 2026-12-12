@@ -10,7 +10,6 @@ import {
 import {
   analyzeBalance,
   deleteItem,
-  exportPack,
   listenMcpEvents,
   loadWorkspace,
   pickFolderDialog,
@@ -24,6 +23,7 @@ import { SkillStudio } from "./components/SkillStudio";
 import { BalanceMatrix } from "./components/BalanceMatrix";
 import { SettingsSchema } from "./components/SettingsSchema";
 import { DiagnosticsBar } from "./components/DiagnosticsBar";
+import { ExportPackModal } from "./components/ExportPackModal";
 
 export const App: React.FC = () => {
   const [lang, setLang] = useState<Lang>("vi");
@@ -38,6 +38,8 @@ export const App: React.FC = () => {
   const [diagOpen, setDiagOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [balanceReport, setBalanceReport] = useState<BalanceReport | null>(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportInitialSet, setExportInitialSet] = useState<string | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -310,20 +312,9 @@ export const App: React.FC = () => {
                   onCreateItem={handleCreateItem}
                   onDuplicateItem={handleDuplicateItem}
                   onDeleteItem={handleDeleteItem}
-                  onExportPack={async (setFilter) => {
-                    try {
-                      const packName = setFilter
-                        ? `${setFilter.toLowerCase()}-pack`
-                        : "workspace-pack";
-                      const rep = await exportPack(packName, setFilter, null);
-                      notify(
-                        lang === "vi"
-                          ? `Đã xuất ${rep.item_count} item + ${rep.mythiclib_skill_count} skill → ${rep.out_path}`
-                          : `Exported ${rep.item_count} items + ${rep.mythiclib_skill_count} skills → ${rep.out_path}`
-                      );
-                    } catch (err) {
-                      notify(String(err));
-                    }
+                  onExportPack={(setFilter) => {
+                    setExportInitialSet(setFilter);
+                    setExportModalOpen(true);
                   }}
                 />
                 <ItemEditor
@@ -407,6 +398,17 @@ export const App: React.FC = () => {
         onToggle={() => setDiagOpen((v) => !v)}
         onJumpToIssue={handleJumpToIssue}
       />
+
+      {/* Selective Export Pack Modal */}
+      {exportModalOpen && bundle && (
+        <ExportPackModal
+          lang={lang}
+          workspace={bundle.workspace}
+          initialSetFilter={exportInitialSet}
+          onClose={() => setExportModalOpen(false)}
+          onExported={notify}
+        />
+      )}
 
       {/* Subtle Toast Notification */}
       {toast && (

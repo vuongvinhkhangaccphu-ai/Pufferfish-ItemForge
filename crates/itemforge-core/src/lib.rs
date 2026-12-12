@@ -10,7 +10,7 @@ pub mod workspace;
 pub use balance::{analyze_balance, apply_bulk_adjust, compute_item_metrics, preview_bulk_adjust};
 pub use jar_extractor::extract_schema_from_jar;
 pub use models::*;
-pub use pack::{export_pack, import_pack, PackExportReport, PackImportReport};
+pub use pack::{export_pack, export_pack_selective, import_pack, PackExportFilter, PackExportReport, PackImportReport};
 pub use schema::SchemaRegistry;
 pub use tooltip::{parse_mc_line, render_item_tooltip};
 pub use validator::{validate_item, validate_workspace};

@@ -152,9 +152,16 @@ export async function extractJarSchema(
   });
 }
 
+export interface PackExportFilter {
+  pack_name: string;
+  item_keys?: string[] | null;
+  mythiclib_skill_ids?: string[] | null;
+  mythicmobs_skill_ids?: string[] | null;
+  set_filter?: string | null;
+}
+
 export async function exportPack(
-  packName: string,
-  setFilter?: string | null,
+  filter: PackExportFilter,
   outPath?: string | null
 ): Promise<{
   pack_name: string;
@@ -165,8 +172,7 @@ export async function exportPack(
   set_filter?: string | null;
 }> {
   return invokeTauri("cmd_export_pack", {
-    packName,
-    setFilter: setFilter ?? null,
+    filter,
     outPath: outPath ?? null,
   });
 }

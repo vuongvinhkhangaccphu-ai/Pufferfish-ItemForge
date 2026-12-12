@@ -205,8 +205,7 @@ fn cmd_extract_jar_schema(
 
 #[tauri::command]
 fn cmd_export_pack(
-    pack_name: String,
-    set_filter: Option<String>,
+    filter: PackExportFilter,
     out_path: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<PackExportReport, String> {
@@ -215,11 +214,16 @@ fn cmd_export_pack(
     let target = match out_path.filter(|s| !s.trim().is_empty()) {
         Some(p) => PathBuf::from(p),
         None => {
-            let slug = pack_name.to_lowercase().replace(' ', "-");
-            ws_path.join("ItemForgeSync").join("import").join(format!("{}.ifpack.yml", slug))
+            let slug = filter
+                .pack_name
+                .trim()
+                .to_lowercase()
+                .replace(' ', "-");
+            let safe = if slug.is_empty() { "itemforge-pack".into() } else { slug };
+            ws_path.join("ItemForgeSync").join("import").join(format!("{}.ifpack.yml", safe))
         }
     };
-    export_pack(&ws, &pack_name, set_filter.as_deref(), &target).map_err(|e| format!("[core] {}", e))
+    export_pack_selective(&ws, &filter, &target).map_err(|e| format!("[core] {}", e))
 }
 
 fn spawn_mcp_ipc_bridge(app: AppHandle) {

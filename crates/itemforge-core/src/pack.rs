@@ -3,9 +3,26 @@ use crate::workspace::{item_to_yaml_mapping, load_workspace, upsert_item};
 use anyhow::{anyhow, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_yaml::{Mapping, Value as YamlValue};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::Path;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PackExportFilter {
+    pub pack_name: String,
+    /// Explicit item keys in `"ITEM_TYPE:ITEM_ID"` format. When Some, ONLY these items are exported.
+    #[serde(default)]
+    pub item_keys: Option<Vec<String>>,
+    /// Explicit MythicLib skill IDs. When Some, ONLY these MythicLib skills (and their referenced MythicMobs skills) are exported.
+    #[serde(default)]
+    pub mythiclib_skill_ids: Option<Vec<String>>,
+    /// Explicit standalone MythicMobs skill IDs.
+    #[serde(default)]
+    pub mythicmobs_skill_ids: Option<Vec<String>>,
+    /// Optional Set filter shortcut (used when item_keys is None).
+    #[serde(default)]
+    pub set_filter: Option<String>,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PackExportReport {
@@ -27,32 +44,61 @@ pub struct PackImportReport {
     pub sets_merged: usize,
 }
 
-/// Exports either a specific Item Set (with all linked MythicLib & MythicMobs skills + tier/set defs)
-/// or the entire workspace into a single self-contained `.ifpack.yml` file.
+/// Convenience wrapper for CLI/tests exporting by optional Set filter or full workspace.
 pub fn export_pack(
     ws: &WorkspaceData,
     pack_name: &str,
     set_filter: Option<&str>,
     out_path: &Path,
 ) -> Result<PackExportReport> {
-    let filter_norm = set_filter
+    export_pack_selective(
+        ws,
+        &PackExportFilter {
+            pack_name: pack_name.to_string(),
+            set_filter: set_filter.map(String::from),
+            ..Default::default()
+        },
+        out_path,
+    )
+}
+
+/// Exports explicitly selected Items and Skills (or a Set filter) into a single `.ifpack.yml` bundle.
+pub fn export_pack_selective(
+    ws: &WorkspaceData,
+    filter: &PackExportFilter,
+    out_path: &Path,
+) -> Result<PackExportReport> {
+    let filter_norm = filter
+        .set_filter
+        .as_deref()
         .map(|s| s.trim())
         .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("ALL"));
 
-    let selected_items: Vec<&ItemDocument> = ws
-        .items
-        .iter()
-        .filter(|it| match filter_norm {
-            Some(sf) => it.set.as_deref().unwrap_or("").eq_ignore_ascii_case(sf),
-            None => true,
-        })
-        .collect();
+    let explicit_mode = filter.item_keys.is_some()
+        || filter.mythiclib_skill_ids.is_some()
+        || filter.mythicmobs_skill_ids.is_some();
 
-    // Collect referenced tiers, sets, MythicLib skills, and MythicMobs skills
+    let selected_items: Vec<&ItemDocument> = if let Some(keys) = &filter.item_keys {
+        let key_set: HashSet<String> = keys.iter().map(|k| k.to_uppercase()).collect();
+        ws.items
+            .iter()
+            .filter(|it| key_set.contains(&format!("{}:{}", it.item_type.to_uppercase(), it.id.to_uppercase())))
+            .collect()
+    } else if explicit_mode {
+        Vec::new()
+    } else {
+        ws.items
+            .iter()
+            .filter(|it| match filter_norm {
+                Some(sf) => it.set.as_deref().unwrap_or("").eq_ignore_ascii_case(sf),
+                None => true,
+            })
+            .collect()
+    };
+
     let mut used_tiers = BTreeSet::new();
     let mut used_sets = BTreeSet::new();
-    let mut used_ml_skills = BTreeSet::new();
-    let mut used_mm_skills = BTreeSet::new();
+    let mut item_ability_skills = BTreeSet::new();
 
     for it in &selected_items {
         if let Some(t) = it.tier.as_ref().filter(|s| !s.trim().is_empty()) {
@@ -62,28 +108,49 @@ pub fn export_pack(
             used_sets.insert(s.to_uppercase());
         }
         for ab in &it.abilities {
-            used_ml_skills.insert(ab.skill_type.to_uppercase().replace('-', "_"));
+            item_ability_skills.insert(ab.skill_type.to_uppercase().replace('-', "_"));
         }
     }
 
-    // If exporting full workspace (no set filter), include all skills, tiers, and sets
-    let ml_skills: Vec<&MythicLibSkill> = ws
-        .mythiclib_skills
-        .iter()
-        .filter(|sk| filter_norm.is_none() || used_ml_skills.contains(&sk.id.to_uppercase()))
-        .collect();
+    let ml_skills: Vec<&MythicLibSkill> = if let Some(ml_ids) = &filter.mythiclib_skill_ids {
+        let id_set: HashSet<String> = ml_ids.iter().map(|s| s.to_uppercase()).collect();
+        ws.mythiclib_skills
+            .iter()
+            .filter(|sk| id_set.contains(&sk.id.to_uppercase()))
+            .collect()
+    } else if explicit_mode {
+        Vec::new()
+    } else {
+        ws.mythiclib_skills
+            .iter()
+            .filter(|sk| filter_norm.is_none() || item_ability_skills.contains(&sk.id.to_uppercase()))
+            .collect()
+    };
 
+    let mut required_mm_ids = BTreeSet::new();
     for ml in &ml_skills {
         if !ml.mythicmobs_skill_id.trim().is_empty() {
-            used_mm_skills.insert(ml.mythicmobs_skill_id.clone());
+            required_mm_ids.insert(ml.mythicmobs_skill_id.clone());
+        }
+    }
+    if let Some(extra_mm) = &filter.mythicmobs_skill_ids {
+        for id in extra_mm {
+            required_mm_ids.insert(id.clone());
         }
     }
 
-    let mm_skills: Vec<&MythicMobsSkill> = ws
-        .mythicmobs_skills
-        .iter()
-        .filter(|sk| filter_norm.is_none() || used_mm_skills.contains(&sk.id))
-        .collect();
+    let mm_skills: Vec<&MythicMobsSkill> = if explicit_mode || filter_norm.is_some() {
+        ws.mythicmobs_skills
+            .iter()
+            .filter(|sk| required_mm_ids.contains(&sk.id))
+            .collect()
+    } else {
+        ws.mythicmobs_skills.iter().collect()
+    };
+
+    if selected_items.is_empty() && ml_skills.is_empty() && mm_skills.is_empty() {
+        return Err(anyhow!("Chưa chọn item hoặc skill nào để xuất pack."));
+    }
 
     let mut root = Mapping::new();
     root.insert(
@@ -92,7 +159,7 @@ pub fn export_pack(
     );
     root.insert(
         YamlValue::String("pack_name".into()),
-        YamlValue::String(pack_name.to_string()),
+        YamlValue::String(filter.pack_name.clone()),
     );
     if let Some(sf) = filter_norm {
         root.insert(
@@ -101,10 +168,10 @@ pub fn export_pack(
         );
     }
 
-    // Tiers section
+    // Tiers section (only tiers referenced by selected items, or all if full export)
     let mut tiers_map = Mapping::new();
     for tr in &ws.tiers {
-        if filter_norm.is_none() || used_tiers.contains(&tr.id.to_uppercase()) {
+        if (!explicit_mode && filter_norm.is_none()) || used_tiers.contains(&tr.id.to_uppercase()) {
             let mut tm = Mapping::new();
             tm.insert(YamlValue::String("name".into()), YamlValue::String(tr.name.clone()));
             let mut unid = Mapping::new();
@@ -117,10 +184,10 @@ pub fn export_pack(
         root.insert(YamlValue::String("tiers".into()), YamlValue::Mapping(tiers_map));
     }
 
-    // Sets section
+    // Sets section (only sets referenced by selected items, or all if full export)
     let mut sets_map = Mapping::new();
     for st in &ws.sets {
-        if filter_norm.is_none() || used_sets.contains(&st.id.to_uppercase()) {
+        if (!explicit_mode && filter_norm.is_none()) || used_sets.contains(&st.id.to_uppercase()) {
             let mut sm = Mapping::new();
             sm.insert(YamlValue::String("name".into()), YamlValue::String(st.name.clone()));
             if !st.lore_tag.is_empty() {
@@ -136,7 +203,7 @@ pub fn export_pack(
         root.insert(YamlValue::String("sets".into()), YamlValue::Mapping(sets_map));
     }
 
-    // MythicMobs skills (file_name -> raw yaml string)
+    // MythicMobs skills
     let mut mm_map = Mapping::new();
     for mm in &mm_skills {
         let fname = if mm.file_name.is_empty() {
@@ -161,7 +228,7 @@ pub fn export_pack(
         );
     }
 
-    // MythicLib skills (file_name -> raw yaml string)
+    // MythicLib skills
     let mut ml_map = Mapping::new();
     for ml in &ml_skills {
         let fname = if ml.file_name.is_empty() {
@@ -207,7 +274,7 @@ pub fn export_pack(
     fs::write(out_path, yaml_out)?;
 
     Ok(PackExportReport {
-        pack_name: pack_name.to_string(),
+        pack_name: filter.pack_name.clone(),
         out_path: out_path.to_string_lossy().to_string(),
         item_count: selected_items.len(),
         mythiclib_skill_count: ml_skills.len(),
@@ -299,7 +366,6 @@ pub fn import_pack(plugins_dir: &Path, pack_path: &Path) -> Result<PackImportRep
         }
     }
 
-    // Touch load_workspace check to confirm consistency
     let _ = load_workspace(plugins_dir, None)?;
 
     Ok(PackImportReport {
