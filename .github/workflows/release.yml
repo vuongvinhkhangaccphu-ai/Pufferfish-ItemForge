@@ -1,0 +1,83 @@
+name: Release Windows Build
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Java 17 (Temurin) for ItemForgeSync plugin
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Run Rust unit tests & clippy
+        run: |
+          cargo test -p itemforge-core -p itemforge-mcp -p itemforge-cli
+          cargo clippy -p itemforge-core -p itemforge-mcp -p itemforge-cli -- -D warnings
+
+      - name: Install frontend dependencies & build Tauri NSIS installer
+        run: |
+          npm install
+          npm run tauri build
+
+      - name: Build MCP Server & CLI release binaries
+        run: cargo build --release -p itemforge-mcp -p itemforge-cli
+
+      - name: Build ItemForgeSync Paper/Spigot plugin JAR
+        working-directory: plugins/itemforge-sync
+        run: mvn -B clean package
+
+      - name: Stage release assets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Copy-Item "target/release/bundle/nsis/*-setup.exe" "release-assets/" -Force
+          Copy-Item "target/release/pufferfish-itemforge.exe" "release-assets/PufferFish-ItemForge-portable.exe" -Force
+          Copy-Item "target/release/itemforge-mcp.exe" "release-assets/" -Force
+          Copy-Item "target/release/itemforge.exe" "release-assets/" -Force
+          Copy-Item "plugins/itemforge-sync/target/ItemForgeSync-*.jar" "release-assets/" -Force
+          Get-ChildItem release-assets
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.tag }}" }
+          gh release create $tag release-assets/* `
+            --title "PufferFish ItemForge $tag" `
+            --notes "## PufferFish ItemForge $tag
+
+          ### Tệp đính kèm
+          - **PufferFish ItemForge_1.0.0_x64-setup.exe** — Bộ cài Windows NSIS (100% offline)
+          - **PufferFish-ItemForge-portable.exe** — Bản chạy trực tiếp không cần cài
+          - **itemforge-mcp.exe** — MCP Server (13 tools) kết nối AI Agent + tự đồng bộ workspace với Desktop App
+          - **itemforge.exe** — CLI kiểm tra lỗi (`validate`), phân tích cân bằng (`balance`), xuất/nhập gói (`export-pack` / `import-pack`)
+          - **ItemForgeSync-1.0.0.jar** — Plugin Paper/Spigot 1.20.4–1.21.x tự bung `.ifpack.yml` + Auto-Watch + reload đúng thứ tự (`mm` → `mythiclib` → `mi reload skills` → `mi reload`)
+          " `
+            --verify-tag

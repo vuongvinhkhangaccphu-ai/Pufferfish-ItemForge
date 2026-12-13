@@ -12,6 +12,11 @@ dist-ssr/
 src-tauri/target/
 src-tauri/gen/
 
+# Maven plugin build
+plugins/itemforge-sync/target/
+dist-release/
+release-assets/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

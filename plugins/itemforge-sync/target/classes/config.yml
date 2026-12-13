@@ -1,7 +1,0 @@
-# ItemForgeSync configuration
-# When auto-watch is enabled, dropping any .ifpack.yml into plugins/ItemForgeSync/import/
-# will automatically back up existing configs, merge the pack, move it to processed/,
-# and reload MythicMobs -> MythicLib -> MMOItems in order.
-auto-watch: true
-watch-interval-seconds: 3
-auto-reload: true
