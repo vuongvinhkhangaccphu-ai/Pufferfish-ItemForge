@@ -55,7 +55,7 @@ export const SkillStudio: React.FC<SkillStudioProps> = ({
   const [skillId, setSkillId] = useState(activeMl?.id || "SOLAR_CLEAVE");
   const [displayName, setDisplayName] = useState(activeMl?.name || "Solar Cleave");
   const [mmSkillId, setMmSkillId] = useState(activeMl?.mythicmobs_skill_id || "SolarCleave");
-  const [cooldownExpr, setCooldownExpr] = useState(activeMm?.cooldown || "<modifier.cooldown>");
+  const [cooldownExpr, setCooldownExpr] = useState(activeMm?.cooldown || "");
   const [modifiers, setModifiers] = useState<string[]>(
     activeMl?.modifiers || ["damage", "radius", "cooldown", "mana"]
   );
@@ -121,7 +121,7 @@ export const SkillStudio: React.FC<SkillStudioProps> = ({
     setSkillId(ml.id);
     setDisplayName(ml.name);
     setMmSkillId(ml.mythicmobs_skill_id);
-    setCooldownExpr(mm?.cooldown || "<modifier.cooldown>");
+    setCooldownExpr(mm?.cooldown || "");
     setModifiers(ml.modifiers);
     setLoreText(ml.lore.join("\n"));
     setMechanics(mm?.skills || []);
@@ -192,7 +192,7 @@ export const SkillStudio: React.FC<SkillStudioProps> = ({
               setSkillId("NEW_CUSTOM_SKILL");
               setDisplayName("New Custom Skill");
               setMmSkillId("NewCustomSkill");
-              setCooldownExpr("<modifier.cooldown>");
+              setCooldownExpr("");
               setModifiers(["damage", "radius", "cooldown", "mana"]);
               setLoreText("&7Gây &c<modifier.damage> &7sát thương.");
               setMechanics(["damage{a=<modifier.damage>} @EIR{r=<modifier.radius>}"]);
@@ -369,11 +369,14 @@ export const SkillStudio: React.FC<SkillStudioProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Cooldown</label>
+                <label className="block text-[11px] text-slate-400 mb-1">
+                  MM Cooldown (để trống để MMOItems tự đếm ngược)
+                </label>
                 <input
                   value={cooldownExpr}
                   onChange={(e) => setCooldownExpr(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100"
+                  placeholder="Để trống (khuyên dùng)"
+                  className="w-full px-2.5 py-1.5 rounded bg-[#0B0F17] border border-[#1E293B] font-mono text-xs text-slate-100 placeholder:text-slate-600"
                 />
               </div>
             </div>

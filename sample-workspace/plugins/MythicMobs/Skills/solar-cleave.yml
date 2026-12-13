@@ -1,5 +1,4 @@
 SolarCleave:
-  Cooldown: <modifier.cooldown>
   Skills:
   - sound{s=entity.blaze.shoot;v=1.0;p=0.8} @Self
   - particlering{particle=flame;radius=<modifier.radius>;points=36;amount=2;hS=0.2;vS=0.2} @Self

@@ -40,7 +40,9 @@ Trước khi ghi bất kỳ món đồ nào, xác định rõ:
 1. Gọi `upsert_skill_bundle` để sinh đồng thời:
    - `MythicMobs/Skills/<slug>.yml` (mechanics + targeters + sound/particle/damage).
    - `MythicLib/skill/<slug>.yml` (wrapper + `lore` + danh sách `modifiers`).
-2. **Quy tắc bắt buộc:** Mọi biến `<modifier.xxx>` xuất hiện trong `mechanics` hoặc `cooldown_expr` phải được khai báo đầy đủ trong mảng `modifiers`.
+2. **Quy tắc bắt buộc:**
+   - Mọi biến `<modifier.xxx>` xuất hiện trong `mechanics` phải được khai báo đầy đủ trong mảng `modifiers`.
+   - **ĐỂ TRỐNG `cooldown_expr: null` trong MythicMobs** (không viết `Cooldown: <modifier.cooldown>` vào MythicMobs) để MMOItems + MythicLib tự quản lý cooldown, tự tính `cooldown-reduction` và hiện thông báo đếm ngược chuẩn như vũ khí bình thường!
 
 ---
 

@@ -1,5 +1,4 @@
 FrostNova:
-  Cooldown: <modifier.cooldown>
   Skills:
   - sound{s=block.glass.break;v=1.0;p=1.2} @Self
   - particlering{particle=snowflake;radius=<modifier.radius>;points=32;amount=3} @Self

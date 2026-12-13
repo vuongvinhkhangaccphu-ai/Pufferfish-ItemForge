@@ -1,5 +1,4 @@
 FrostDragonBreath:
-  Cooldown: <modifier.cooldown>
   Skills:
   - sound{s=entity.ender_dragon.growl;v=0.9;p=1.4} @Self
   - sound{s=block.glass.break;v=1.0;p=0.9} @Self

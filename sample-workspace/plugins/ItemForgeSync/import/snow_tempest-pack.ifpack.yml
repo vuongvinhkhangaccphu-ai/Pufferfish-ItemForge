@@ -28,7 +28,6 @@ sets:
 mythicmobs_skills:
   blizzard-tempest.yml: |
     BlizzardTempest:
-      Cooldown: <modifier.cooldown>
       Skills:
       - sound{s=entity.phantom.flap;v=1.0;p=0.6} @Self
       - sound{s=block.powder_snow.break;v=1.2;p=0.8} @Self

@@ -679,14 +679,12 @@ pub fn upsert_skill_bundle(plugins_dir: &Path, input: &SkillBundleInput) -> Resu
     let ml_file = ml_dir.join(format!("{}.yml", slug));
 
     // 1. Write MythicMobs Skill YAML
+    // NOTE: Do NOT auto-inject `Cooldown: <modifier.cooldown>` into MythicMobs!
+    // MMOItems/MythicLib handles ability cooldown + Cooldown Reduction + countdown messages natively;
+    // duplicating `Cooldown:` inside MythicMobs causes silent cooldown blocking without MMOItems's countdown.
     let mut mm_skill_body = Mapping::new();
     if let Some(cd) = input.cooldown_expr.as_ref().filter(|s| !s.trim().is_empty()) {
         mm_skill_body.insert(YamlValue::String("Cooldown".into()), YamlValue::String(cd.clone()));
-    } else if input.modifiers.iter().any(|m| m == "cooldown") {
-        mm_skill_body.insert(
-            YamlValue::String("Cooldown".into()),
-            YamlValue::String("<modifier.cooldown>".into()),
-        );
     }
     if !input.conditions.is_empty() {
         mm_skill_body.insert(
