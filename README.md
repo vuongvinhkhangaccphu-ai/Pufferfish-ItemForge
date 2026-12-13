@@ -1,49 +1,61 @@
-# PufferFish ItemForge
+<div align="center">
+  <img src="public/logo.png" width="108" alt="PufferFish ItemForge" />
+  <h1>PufferFish ItemForge by khang0811</h1>
+  <p>
+    Ứng dụng desktop thiết kế trang bị, xem trước Minecraft Tooltip, cân bằng chỉ số và đồng bộ kỹ năng cho hệ <b>MMOItems + MythicLib + MythicMobs</b>. Chạy 100% offline trên Windows, tích hợp sẵn MCP Server (<code>itemforge-mcp</code>) cho AI Agent và plugin cầu nối <code>ItemForgeSync</code>.
+  </p>
+  <p>
+    <a href="https://github.com/vuongvinhkhangaccphu-ai/Pufferfish-ItemForge/releases/latest/download/PufferFish-ItemForge-1.0.0-x64-setup.exe">
+      <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80%20CHO%20WINDOWS%20(.EXE)-F59E0B?style=for-the-badge" alt="Tải về cho Windows (.EXE)" />
+    </a>
+  </p>
+  <p>
+    <sub>
+      Phiên bản mới nhất (v1.0.0) · Windows 10/11 (64-bit) · 100% Offline · Không cần cài Java ·
+      <a href="https://github.com/vuongvinhkhangaccphu-ai/Pufferfish-ItemForge/releases">Xem tất cả bản phát hành</a>
+    </sub>
+  </p>
+</div>
 
-Desktop app (Windows, offline hoàn toàn) để tạo, sửa, xem trước tooltip và cân bằng chỉ số cho hệ **MMOItems + MythicLib + MythicMobs**. Đi kèm sẵn MCP server (`itemforge-mcp`) để nối trực tiếp với AI agent và một CLI nhỏ để kiểm tra file trước khi đẩy lên server.
+## Đang làm được gì
 
-## Có gì bên trong
-
-- **Xem trước Minecraft Tooltip:** Đọc thẳng `lore-format.yml` của server, parse màu `&`, hex `&#RRGGBB` / `<#RRGGBB>` và `<gradient:...>`. Hỗ trợ load icon từ thư mục Resource Pack / ItemsAdder / Nexo / Oraxen (`custom-model-data` hoặc `item-model` 1.21.4+).
-- **Soạn Item 2 chiều (Form ↔ Raw YAML):** Hỗ trợ cả số cố định lẫn công thức `base / scale / spread / max-spread`. Khi lưu giữ nguyên thứ tự các item khác trong file và không làm mất stat tùy chỉnh chưa có trong form.
-- **Skill Studio (đồng bộ 3 file):** Sửa chung `MythicMobs/Skills/*.yml`, `MythicLib/skill/*.yml` và gắn vào item, tự bắt lỗi lệch `<modifier.xxx>`.
-- **Balance Matrix:** Tính DPS, Crit DPS, Effective HP, lọc đồ lệch chỉ số theo Level/Tier và nhân chỉ số hàng loạt có xem diff trước khi ghi.
-- **Quét schema từ `.jar`:** Chọn file `MMOItems.jar`, `MythicLib.jar` hoặc `MythicMobs.jar` để lấy danh sách stat/skill/mechanic đúng bản server đang chạy (đọc thẳng bytecode, không cần Java).
+- **Xem trước Minecraft Tooltip & Resource Pack:** Đọc thẳng `lore-format.yml` của server, parse màu `&`, hex `&#RRGGBB` / `<#RRGGBB>`, MiniMessage `<bold><gradient:...>` và copy nhanh lệnh `/mi give`. Hỗ trợ đọc texture trực tiếp từ thư mục hoặc file `.zip` Resource Pack / ItemsAdder / Nexo / Oraxen (`custom-model-data`, `item-model` 1.21.4+) và tô màu `dye-color`.
+- **Soạn Item 2 chiều & Quản lý theo Set:** Chuyển đổi nhanh nhóm `Theo Bộ (Set)` / `Theo Loại`, bật/tắt gọn các trường tùy chọn (Tier, Set, Level, Class, Soulbound, Elements, Enchants, Perm Effects). Lưu YAML giữ nguyên thứ tự các item khác và không làm mất stat tùy chỉnh chưa có trên form.
+- **Set & Tier Studio:** Tạo/sửa trực tiếp `item-sets.yml` (bonus theo mốc 2/3/4 mảnh), `item-tiers.yml` và `lore-format.yml` ngay trong app.
+- **Skill Studio (đồng bộ 3 file) & cầu nối SkillSim 3D:** Sửa chung `MythicMobs/Skills/*.yml`, `MythicLib/skill/*.yml` (chuẩn section `<SKILL_ID>:`) và gắn thẳng vào item, tự kiểm tra khớp biến `<modifier.xxx>`, kèm nhập/xuất YAML sang **PufferFish SkillSim 3D**.
+- **Balance Matrix & Bulk Adjust:** Tính DPS, Crit DPS, Effective HP, lọc món bị lệch chỉ số theo Level/Tier và nhân chỉ số hàng loạt có xem trước diff.
+- **Quét schema từ `.jar` (không cần Java):** Đọc tĩnh bytecode `.class` từ `MMOItems.jar`, `MythicLib.jar`, `MythicMobs.jar` để lấy đúng danh sách stat/skill/mechanic theo phiên bản server.
+- **Xuất gói 1 file (`.ifpack.yml`) & plugin `ItemForgeSync`:** Chọn lẻ từng Item & Skill (hoặc chọn nhanh theo Set) xuất ra 1 file `.ifpack.yml`. Thả vào `plugins/ItemForgeSync/import/` trên server Paper/Spigot là tự backup, merge an toàn và reload đúng thứ tự `mm reload` → `mythiclib reload` → `mi reload skills` → `mi reload`.
 
 ## Cấu trúc repo
 
-- `crates/itemforge-core` — lõi Rust (YAML round-trip, tooltip parser, schema registry, `.jar` scanner, validator, balance).
-- `crates/itemforge-mcp` — MCP server chạy qua stdio, đẩy sự kiện focus trực tiếp lên app qua `127.0.0.1:47821`.
-- `crates/itemforge-cli` — CLI `itemforge` (`validate`, `balance`, `extract-jar`).
-- `src-tauri` — Tauri v2 desktop app (build ra bộ cài Windows NSIS).
-- `src` — giao diện React + TypeScript + Tailwind.
-- `sample-workspace` — thư mục `plugins/` mẫu để mở app test ngay.
+- `crates/itemforge-core` — lõi Rust (round-trip YAML, tooltip parser, schema registry, `.jar` scanner, validator, balance, pack exporter/importer).
+- `crates/itemforge-mcp` — MCP server (13 tools) chạy qua stdio, tự theo workspace đang mở trên Desktop App và đẩy focus live.
+- `crates/itemforge-cli` — CLI `itemforge` (`validate`, `balance`, `extract-jar`, `export-pack`, `import-pack`).
+- `plugins/itemforge-sync` — plugin Paper/Spigot 1.20.4–1.21.x nhận `.ifpack.yml` có Auto-Watch.
+- `src-tauri` & `src` — Tauri v2 Desktop App + React/TypeScript/Tailwind.
+- `sample-workspace` — thư mục `plugins/` mẫu để mở app thử ngay.
 
-## Chạy và build
+## Chạy & build từ source
 
-Yêu cầu: Rust (cargo), Node.js 20+.
+Yêu cầu: Rust (cargo), Node.js 20+, Java 17 + Maven (nếu build thêm `ItemForgeSync`).
 
-```bash
-# Test lõi Rust và chạy thử CLI với workspace mẫu
+```powershell
+# Test lõi Rust
 cargo test -p itemforge-core -p itemforge-mcp -p itemforge-cli
-cargo run -p itemforge-cli -- validate sample-workspace/plugins
-cargo run -p itemforge-cli -- balance sample-workspace/plugins --type SWORD
 
-# Chạy app desktop (dev) hoặc đóng gói .exe (Windows)
+# Chạy app desktop (dev) hoặc build file .exe Windows
 npm install
 npm run tauri dev
 npm run tauri build
+
+# Hoặc build trọn bộ (.exe + MCP + CLI + Plugin JAR) vào dist-release/
+.\scripts\build-and-release.ps1 -SkipRelease
 ```
 
 ## Nối `itemforge-mcp` vào AI Agent
 
-Build bản release:
-
-```bash
-cargo build --release -p itemforge-mcp
-```
-
-Khai báo trong file cấu hình MCP của Antigravity / Claude Desktop / Cursor:
+Tải `itemforge-mcp.exe` từ mục [Releases](https://github.com/vuongvinhkhangaccphu-ai/Pufferfish-ItemForge/releases) (hoặc build bằng `cargo build --release -p itemforge-mcp`), sau đó thêm vào file cấu hình MCP của Antigravity / Claude Desktop / Cursor:
 
 ```json
 {
@@ -59,4 +71,4 @@ Khai báo trong file cấu hình MCP của Antigravity / Claude Desktop / Cursor
 }
 ```
 
-MCP cung cấp các tool: `get_workspace_state`, `search_schema`, `list_items`, `get_item`, `upsert_item`, `batch_upsert_items`, `upsert_skill_bundle`, `analyze_balance`, `validate_workspace`, `focus_item_in_ui`. Khi AI ghi item sai stat key, material hoặc trigger, server sẽ từ chối ghi và trả về gợi ý key đúng để tự sửa.
+Khi đổi thư mục server trên Topbar của app, `itemforge-mcp` tự đồng bộ sang workspace mới. Mọi thao tác ghi item/skill đều qua Validator trước (tự từ chối và trả về gợi ý key đúng nếu sai schema).
