@@ -47,9 +47,10 @@ $OutDir = Join-Path $RepoRoot "dist-release"
 if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$NsisExe = Get-ChildItem "target\release\bundle\nsis\*-setup.exe" | Select-Object -First 1
-if ($NsisExe) { Copy-Item $NsisExe.FullName $OutDir -Force }
-Copy-Item "target\release\pufferfish-itemforge.exe" (Join-Path $OutDir "PufferFish-ItemForge-portable.exe") -Force
+$NsisExe = Get-ChildItem -Path "target\release\bundle\nsis", "src-tauri\target\release\bundle\nsis" -Filter "*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($NsisExe) { Copy-Item $NsisExe.FullName (Join-Path $OutDir "PufferFish-ItemForge-1.0.0-x64-setup.exe") -Force }
+$AppExe = if (Test-Path "target\release\pufferfish-itemforge.exe") { "target\release\pufferfish-itemforge.exe" } else { "src-tauri\target\release\pufferfish-itemforge.exe" }
+Copy-Item $AppExe (Join-Path $OutDir "PufferFish-ItemForge-1.0.0-portable.exe") -Force
 Copy-Item "target\release\itemforge-mcp.exe" $OutDir -Force
 Copy-Item "target\release\itemforge.exe" $OutDir -Force
 
