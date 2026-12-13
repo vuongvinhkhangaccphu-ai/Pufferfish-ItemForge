@@ -26,8 +26,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Setup Rust stable
+      - name: Setup Rust stable (with clippy)
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - name: Setup Java 17 (Temurin) for ItemForgeSync plugin
         uses: actions/setup-java@v4
@@ -40,12 +42,14 @@ jobs:
           cargo test -p itemforge-core -p itemforge-mcp -p itemforge-cli
           cargo clippy -p itemforge-core -p itemforge-mcp -p itemforge-cli -- -D warnings
 
-      - name: Install frontend dependencies & build Tauri NSIS installer
+      - name: Install Windows frontend deps & build Tauri NSIS .exe installer
+        shell: pwsh
         run: |
+          if (Test-Path "package-lock.json") { Remove-Item -Force package-lock.json }
           npm install
           npm run tauri build
 
-      - name: Build MCP Server & CLI release binaries
+      - name: Build MCP Server & CLI Windows release binaries
         run: cargo build --release -p itemforge-mcp -p itemforge-cli
 
       - name: Build ItemForgeSync Paper/Spigot plugin JAR
@@ -56,12 +60,18 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
-          Copy-Item "target/release/bundle/nsis/*-setup.exe" "release-assets/" -Force
-          Copy-Item "target/release/pufferfish-itemforge.exe" "release-assets/PufferFish-ItemForge-portable.exe" -Force
+          $nsis = Get-ChildItem -Path "target/release/bundle/nsis", "src-tauri/target/release/bundle/nsis" -Filter "*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $nsis) { throw "NSIS setup.exe not found!" }
+          Copy-Item $nsis.FullName "release-assets/PufferFish-ItemForge-1.0.0-x64-setup.exe" -Force
+
+          $appExe = if (Test-Path "target/release/pufferfish-itemforge.exe") { "target/release/pufferfish-itemforge.exe" } else { "src-tauri/target/release/pufferfish-itemforge.exe" }
+          Copy-Item $appExe "release-assets/PufferFish-ItemForge-1.0.0-portable.exe" -Force
+
           Copy-Item "target/release/itemforge-mcp.exe" "release-assets/" -Force
           Copy-Item "target/release/itemforge.exe" "release-assets/" -Force
-          Copy-Item "plugins/itemforge-sync/target/ItemForgeSync-*.jar" "release-assets/" -Force
-          Get-ChildItem release-assets
+          $jar = Get-ChildItem "plugins/itemforge-sync/target/ItemForgeSync-*.jar" | Select-Object -First 1
+          if ($jar) { Copy-Item $jar.FullName "release-assets/" -Force }
+          Get-ChildItem release-assets | Format-Table Name, Length
 
       - name: Create GitHub Release
         env:
@@ -69,15 +79,17 @@ jobs:
         shell: pwsh
         run: |
           $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.tag }}" }
-          gh release create $tag release-assets/* `
-            --title "PufferFish ItemForge $tag" `
-            --notes "## PufferFish ItemForge $tag
+          $notes = @'
+          ## PufferFish ItemForge
 
-          ### Tệp đính kèm
-          - **PufferFish ItemForge_1.0.0_x64-setup.exe** — Bộ cài Windows NSIS (100% offline)
-          - **PufferFish-ItemForge-portable.exe** — Bản chạy trực tiếp không cần cài
-          - **itemforge-mcp.exe** — MCP Server (13 tools) kết nối AI Agent + tự đồng bộ workspace với Desktop App
-          - **itemforge.exe** — CLI kiểm tra lỗi (`validate`), phân tích cân bằng (`balance`), xuất/nhập gói (`export-pack` / `import-pack`)
-          - **ItemForgeSync-1.0.0.jar** — Plugin Paper/Spigot 1.20.4–1.21.x tự bung `.ifpack.yml` + Auto-Watch + reload đúng thứ tự (`mm` → `mythiclib` → `mi reload skills` → `mi reload`)
-          " `
-            --verify-tag
+          Ứng dụng Desktop Windows 100% offline thiết kế, xem trước Minecraft Tooltip, cân bằng chỉ số và quản lý Item + Skill cho **MMOItems + MythicLib + MythicMobs**, tích hợp sẵn **MCP Server** và plugin cầu nối **ItemForgeSync**.
+
+          ### Tải về
+          - **PufferFish-ItemForge-1.0.0-x64-setup.exe** — Bộ cài Windows (.exe NSIS, khuyên dùng)
+          - **PufferFish-ItemForge-1.0.0-portable.exe** — Bản chạy trực tiếp không cần cài
+          - **itemforge-mcp.exe** — MCP Server (13 tools) cho AI Agent + tự đồng bộ workspace với Desktop App
+          - **itemforge.exe** — CLI kiểm tra lỗi (`validate`), cân bằng (`balance`), xuất/nhập gói (`export-pack` / `import-pack`)
+          - **ItemForgeSync-1.0.0.jar** — Plugin Paper/Spigot 1.20.4–1.21.x tự bung `.ifpack.yml` + Auto-Watch + backup + reload đúng thứ tự
+          '@
+          $files = (Get-ChildItem release-assets).FullName
+          gh release create $tag $files --title "PufferFish ItemForge $tag" --notes $notes --verify-tag
