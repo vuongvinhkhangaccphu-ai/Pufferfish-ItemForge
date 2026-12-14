@@ -6,7 +6,7 @@
   </p>
   <p>
     <a href="https://github.com/vuongvinhkhangaccphu-ai/Pufferfish-ItemForge/releases/latest/download/PufferFish-ItemForge-1.0.0-x64-setup.exe">
-      <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80%20CHO%20WINDOWS%20(.EXE)-F59E0B?style=for-the-badge" alt="Tải về cho Windows (.EXE)" />
+      <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80%20CHO%20WINDOWS%20(.EXE)-10B981?style=for-the-badge" alt="Tải về cho Windows (.EXE)" />
     </a>
   </p>
   <p>
